@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>La Última Calle — demo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05070d;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e9e4d6;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;font-size:14px;text-shadow:0 1px 3px #000}
+#hud b{color:#ffcf5a}
+#obj{max-width:60vw}
+#box{z-index:5;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(640px,92vw);background:rgba(8,10,20,.92);border:1px solid #3a3f55;border-radius:12px;padding:14px 16px 12px;display:none;box-shadow:0 8px 30px #000}
+#box .who{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ffcf5a;margin-bottom:6px}
+#box .txt{font-size:16px;line-height:1.45}
+#choices{clear:both}
+#box .hint{font-size:13px;color:#ffcf5a;text-align:right;margin-top:10px;font-weight:700}
+#choices{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.btn{flex:1;min-width:200px;padding:12px 14px;border-radius:10px;border:1px solid #ffcf5a;background:#1a1606;color:#ffe9a8;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:left}
+.btn small{display:block;font-weight:400;color:#cbbf95;font-size:12px;margin-top:3px}
+.btn:active{transform:scale(.98)}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(30,25,60,.6),rgba(3,4,10,.96));text-align:center;padding:20px;overflow:auto}
+.scr.bg{background:linear-gradient(180deg,rgba(3,4,10,.15),rgba(3,4,10,.55) 45%,rgba(3,4,10,.92)),url(art/title_full.jpg) center/cover}
+#card{position:fixed;inset:0;display:none;background:#000;overflow:hidden}
+#card img{width:100%;height:100%;object-fit:cover;transform-origin:50% 45%;animation:kb 9s ease-out forwards}
+@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+#card.dim img{transition:filter 3s;filter:brightness(.25) saturate(.6)}
+.scr h1{font-size:clamp(34px,7vw,64px);letter-spacing:.04em;color:#fff;text-shadow:0 0 24px #ffcf5a88}
+.scr .tag{color:#ffcf5a;margin:8px 0 22px;font-size:clamp(14px,2.6vw,19px)}
+.scr p{max-width:560px;line-height:1.5;color:#c9c4b6;margin-bottom:10px;font-size:15px}
+.big{padding:14px 34px;border-radius:12px;border:2px solid #ffcf5a;background:#ffcf5a;color:#14110a;font:inherit;font-weight:800;font-size:18px;cursor:pointer;margin:6px}
+.big.alt{background:transparent;color:#ffcf5a}
+#mini{background:#0a0d18;border:1px solid #2c3146;border-radius:10px;margin:10px auto 14px;width:min(640px,90vw);height:auto}
+#sum{list-style:none;max-width:520px;text-align:left;margin:0 auto 16px}
+#sum li{padding:6px 0;border-bottom:1px solid #22263a;font-size:15px}
+#keys{font-size:12px;color:#7d8299;margin-top:14px}
+#stick{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,207,90,.35);display:none;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,207,90,.45)}
+#honk{position:fixed;right:18px;bottom:110px;width:64px;height:64px;border-radius:50%;border:2px solid #ffcf5a88;background:rgba(20,16,6,.7);color:#ffcf5a;font-size:24px;display:none}
+#gps{white-space:normal!important;text-align:center;position:fixed;top:40px;left:50%;transform:translateX(-50%);background:rgba(10,40,70,.92);border:1px solid #4aa3ff;color:#d8ecff;padding:8px 16px;border-radius:10px;font-weight:700;font-size:15px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:4;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#gps i{font-style:normal;font-size:24px;margin-right:8px;vertical-align:-3px;color:#8fd0ff}
+#gps em{font-style:normal;color:#8fd0ff;margin-left:4px}
+#gps.bad{background:rgba(70,10,10,.94);border-color:#ff5a5a;color:#ffe0e0;animation:gl .25s steps(2) 6}
+#gps.bad i{color:#ff8a8a}
+@keyframes gl{50%{transform:translateX(calc(-50% + 4px));filter:hue-rotate(40deg)}}
+#gps .spin{display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#gps{font-size:17px;padding:10px 18px}
+#gps span{background:#4aa3ff;color:#04121f;border-radius:5px;padding:1px 6px;margin-right:6px;font-size:11px;vertical-align:2px}
+#sub{position:fixed;bottom:58px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:90vw;text-align:center;z-index:3}
+#sub b{color:#ffcf5a}
+#warn{position:fixed;top:84px;left:50%;transform:translateX(-50%);background:rgba(70,8,8,.92);border:1px solid #ff5a5a;color:#ffd9d9;padding:7px 14px;border-radius:9px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;max-width:94vw;text-align:center}
+#help{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);background:rgba(20,16,6,.88);border:1px solid #ffcf5a;color:#ffe9a8;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .5s;pointer-events:none;z-index:4;text-align:center;max-width:92vw}
+#help b{color:#fff;background:#3a3220;border-radius:4px;padding:0 5px}
+#stuck{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);color:#ffcf5a;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 1px 3px #000}
+#hudmap{position:fixed;top:34px;right:10px;width:min(300px,38vw);height:auto;border:1px solid #2c3146;border-radius:8px;opacity:.92;pointer-events:none;z-index:2}
+#act{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);display:none;padding:12px 22px;border-radius:12px;border:2px solid #ffcf5a;background:#ffcf5a;color:#14110a;font:inherit;font-weight:800;font-size:17px;z-index:4;cursor:pointer;box-shadow:0 4px 18px #000}
+#act small{font-weight:500;opacity:.7}
+#rec{position:fixed;left:12px;bottom:40px;display:none;padding:7px 12px;border-radius:9px;border:1px solid #5a6080;background:rgba(10,12,24,.8);color:#c9cde0;font:inherit;font-size:13px;z-index:3;cursor:pointer}
+#obj2{display:none;margin-top:4px;font-size:13px;color:#ffe9a8}
+#photo{position:fixed;top:64px;left:50%;transform:translateX(-50%) rotate(-2.5deg) scale(.9);background:#efe6cf;padding:10px 10px 30px;box-shadow:0 10px 40px #000;z-index:6;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;width:min(640px,92vw)}
+#photo.on{opacity:1;transform:translateX(-50%) rotate(-2.5deg) scale(1)}
+#photo canvas{width:100%;height:auto;display:block}
+#photo .cap{position:absolute;bottom:6px;left:0;right:0;text-align:center;font:italic 600 15px Georgia,serif;color:#3a2f22}
+.btn.opt{min-width:160px}
+.btn kbd{display:inline-block;background:#ffcf5a;color:#14110a;border-radius:4px;padding:0 6px;margin-right:6px;font:800 12px system-ui}
+@media (max-width:640px){#gps{top:auto;bottom:200px;font-size:15px}#warn{top:auto;bottom:250px}#hud{font-size:13px}#hudmap{top:auto;bottom:40px;right:8px;width:46vw}#sub{bottom:auto;top:84px;font-size:14px}#rec{bottom:12px}}
+#chmap{width:100%;height:auto;border-radius:8px;border:1px solid #2c3146;margin-bottom:4px;flex-basis:100%}
+#banner{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%) scale(.9);text-align:center;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;z-index:7;background:rgba(5,7,13,.82);border:1px solid #ffcf5a;border-radius:14px;padding:14px 26px;max-width:92vw}
+#banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#banner b{display:block;font-size:clamp(22px,5vw,38px);color:#fff;text-shadow:0 0 18px #ffcf5a88;letter-spacing:.03em}
+#banner small{display:block;color:#ffcf5a;font-size:15px;margin-top:6px}
+#fail{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,0,0,.55);opacity:0;transition:opacity .3s;pointer-events:none;z-index:8;text-align:center;padding:20px}
+#fail.on{opacity:1}
+#fail b{font-size:clamp(26px,6vw,44px);color:#ff8a8a}
+#fail small{color:#ffe0e0;font-size:15px;margin-top:8px}
+#keepline{flex-basis:100%;font-size:14px;color:#cfd3e6;margin:2px 0 6px}
+#keepline b{color:#fff}
+.btn.sel{background:#3a2e08;box-shadow:0 0 0 3px #ffcf5a}
+#confirm{flex-basis:100%;margin:8px 0 0}
+#confirm:disabled{opacity:.4;cursor:default}
+.menu{display:flex;flex-direction:column;gap:10px;width:min(420px,90vw)}
+.menu .big{margin:0;text-align:left}
+.menu .big small{display:block;font-size:12px;font-weight:500;opacity:.8;margin-top:2px}
+.menu .big:disabled{opacity:.55;cursor:default}
+#testlog{display:none;margin-top:14px;max-width:96vw;overflow:auto;background:rgba(5,7,13,.88);border:1px solid #4aa3ff;border-radius:10px;padding:10px;font-size:12px;text-align:left;color:#cfe3ff}
+#testlog table{border-collapse:collapse;margin-top:6px}#testlog td,#testlog th{border:1px solid #2c3146;padding:3px 6px}
+#testlog button{font:inherit;font-size:11px;margin-left:6px}
+.vozbtn{pointer-events:auto;font:inherit;font-size:12px;padding:3px 8px;border-radius:8px;border:1px solid #5a6080;background:rgba(10,12,24,.75);color:#e9e4d6;cursor:pointer;margin-left:6px}
+.hudbtn{pointer-events:auto;font:inherit;font-size:12px;padding:3px 8px;border-radius:8px;border:1px solid #5a6080;background:rgba(10,12,24,.75);color:#e9e4d6;cursor:pointer;margin-left:6px}
+#pause{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.78);z-index:30;pointer-events:auto}
+#pause .pbox{background:#10131f;border:1px solid #3a4060;border-radius:14px;padding:22px 26px;text-align:center;max-width:320px;width:86vw}
+#pause h2{margin:0 0 14px;font-size:22px;color:#f1d48a}
+#pause button{display:block;width:100%;margin:8px 0;padding:12px;border-radius:10px;border:1px solid #6a5a2a;background:#f1d48a;color:#1a1408;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+#pause button.ghost{background:transparent;color:#e9e4d6;border-color:#5a6080}
+#pause p{font-size:12px;color:#9aa0b8;margin:10px 0 0}
+.big.vozbtn{font-size:15px;padding:8px 18px}
+#teaser{margin:4px auto 14px;max-width:520px;border:1px dashed #6fc6ff;border-radius:10px;padding:10px 14px;color:#bfe6ff;font-size:14px}
+#teaser b{color:#fff}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="card"><img alt=""></div>
+<div id="hud"><div><div id="obj"></div><div id="obj2"></div></div><div><span id="clock"></span> <button class="vozbtn" id="vozhud">🔊 Voces</button><button class="hudbtn" id="pausebtn" aria-label="Pausa y menú">❚❚ Menú</button></div></div>
+<div id="pause"><div class="pbox"><h2>Pausa</h2><button class="big" id="presume">▶ Seguir jugando</button><button class="big ghost" id="pquit">Salir al menú</button><p>Si sales, la fase volverá a empezar desde el principio.</p></div></div>
+<div id="photo"><canvas id="photocv" width="620" height="310"></canvas><div class="cap">Puerto Bruma, 1961</div></div>
+<canvas id="hudmap" width="600" height="150"></canvas>
+<div id="gps"></div><div id="warn"></div><div id="sub"></div><div id="help"></div><div id="stuck"></div>
+<div id="banner"></div><div id="fail"></div>
+<button id="act"></button><button id="rec">↺ Recolocar</button>
+<div id="box"><canvas id="face" width="120" height="120" style="float:left;width:60px;height:60px;margin:0 12px 4px 0;border-radius:10px;background:#11152a"></canvas><div class="who"></div><div class="txt"></div><div id="choices"></div><div class="hint"></div></div>
+<div id="stick"><i></i></div>
+<button id="honk">📯</button>
+
+<div class="scr bg" id="title" style="display:flex;justify-content:flex-end;padding-bottom:6vh">
+  <h1>LA ÚLTIMA CALLE</h1>
+  <div class="tag">En Puerto Bruma, las calles pueden desaparecer.</div>
+  <p>Eres Álex, repartidor. Cada fase abre una parte nueva de la ciudad.</p>
+  <div class="menu">
+    <button class="big" id="play">Fase 1 · El barrio de Inés<small>Un paquete, una calle que se borra y una pieza para el taller</small></button>
+    <button class="big alt" id="play2"></button>
+  </div>
+  <button class="vozbtn big alt" id="vozmenu" style="margin-top:10px">🔊 Voces</button>
+  <button class="big alt" id="langbtn" style="margin-top:8px">🌐 English</button>
+  <div id="testlog"></div>
+  <div id="keys">Flechas o WASD: conducir · Espacio: claxon / seguir · E: hablar o entregar · R: recolocar · En el móvil, arrastra el dedo</div>
+</div>
+
+<div class="scr bg" id="end">
+  <h1 id="endT" style="font-size:clamp(26px,5vw,44px)"></h1>
+  <div class="tag" id="endS"></div>
+  <canvas id="mini" width="900" height="230"></canvas>
+  <ul id="sum"></ul>
+  <div id="teaser">⛴ <b>Continuará: La otra orilla</b>. Allí nadie recuerda las calles que se borraron… salvo una persona.</div>
+  <div>
+    <button class="big" id="again">Repetir fase</button>
+    <button class="big alt" id="menu">Volver al menú</button>
+  </div>
+</div>
+
+<script>
+/* ============ Idioma (ES / EN) ============ */
+const LANG = (() => { try { const v = localStorage.getItem('lauc_lang'); if (v === 'es' || v === 'en') return v; } catch (e) {} return /^es/i.test(navigator.language || 'es') ? 'es' : 'en'; })();
+const EN = {"Calle del Garaje": "Garage Street", "Callejón de las Redes": "Net Alley", "Calle del Taller": "Workshop Street", "Avenida del Faro": "Lighthouse Avenue", "Calle Estrecha": "Narrow Street", "Calle del Mercado": "Market Street", "Patio del Ancla": "Anchor Yard", "Calle del Muelle": "Dock Street", "Acceso de servicio": "Service gate", "Callejón de las Redes, 7": "7 Net Alley", "Taller de Inés": "Inés's Workshop", "Almacén del Mercado": "Market Warehouse", "Nave 3": "Shed 3", "Marca del ferry": "Ferry mark", "Bar El Ancla": "The Anchor Bar", "TALLER INÉS": "INÉS GARAGE", "BAR EL ANCLA": "THE ANCHOR BAR", "ALMACÉN DEL MERCADO": "MARKET WAREHOUSE", "NAVE 3": "SHED 3", "P  PARADA BREVE": "P  SHORT STOP", "P  GARITA": "P  GATEHOUSE", "⛴ FERRY": "⛴ FERRY", "Elige una opción": "Choose an option", " (teclas ": " (keys ", "Toca aquí": "Tap here", "Espacio o toca aquí": "Space or tap here", " para continuar ▸": " to continue ▸", "Inés": "Inés", "🔊 Voces": "🔊 Voices", "🔇 Voces": "🔇 Voices", "<b>Fase 1 · Encargo 1:</b> entrega el paquete en <b>Callejón de las Redes, 7</b>": "<b>Chapter 1 · Job 1:</b> deliver the package to <b>7 Net Alley</b>", "Fase 1 · El barrio de Inés": "Chapter 1 · Inés's Neighborhood", "Entrega el paquete en el Callejón de las Redes, 7": "Deliver the package to 7 Net Alley", "👆 Mantén el dedo en la pantalla y arrástralo hacia donde quieras ir": "👆 Keep your finger on the screen and drag it where you want to go", "⬆ <b>↑</b> o <b>W</b> para acelerar · <b>← →</b> para girar · <b>↓</b> para frenar": "⬆ <b>↑</b> or <b>W</b> to speed up · <b>← →</b> to steer · <b>↓</b> to brake", "¿Atascado? Toca «↺ Recolocar»": "Stuck? Tap «↺ Reset»", "¿Atascado? Pulsa <b>R</b> o «↺ Recolocar»": "Stuck? Press <b>R</b> or «↺ Reset»", "Último paquete de la noche: Callejón de las Redes, 7.": "Last package of the night: 7 Net Alley.", "Gira a la derecha": "Turn right", "¿Qué…? Se están apagando las farolas del callejón.": "What...? The streetlights in the alley are going out.", "Habla con <b>Inés</b> en el taller": "Talk to <b>Inés</b> at the workshop", "Dirección no encontrada: Callejón de las Redes, 7": "Address not found: 7 Net Alley", "La dirección sigue en el paquete… pero la calle ya no existe. Inés conoce a todo el barrio.": "The address is still on the package... but the street is gone. Inés knows the whole neighborhood.", "Paco · almacén": "Paco · warehouse", "La pieza de Inés. Date prisa: dicen que a medianoche se borra la ": "Inés's part. Hurry up: they say at midnight they're erasing ", "paquete a tu nombre": "package in your name", "Rosa · Nave 3": "Rosa · Shed 3", "Tu paquete, Álex. Remitente: Álex. Fecha de entrega: mañana. No me preguntes.": "Your package, Álex. Sender: Álex. Delivery date: tomorrow. Don't ask me.", "Va en el último ferry. Corre: van a anunciar una maniobra de grúa en el muelle.": "It goes on the last ferry. Run: they're about to announce a crane operation on the dock.", "¿Callejón de las Redes, 7? Conozco esa dirección. Lola vivía allí.": "7 Net Alley? I know that address. Lola used to live there.", "Ve al Bar El Ancla antes de que cierre. Y luego tráeme una pieza del Almacén del Mercado, ¿vale?": "Go to The Anchor Bar before it closes. And then bring me a part from the Market Warehouse, okay?", "<b>Encargo 1:</b> lleva el paquete a <b>Lola</b>, en el <b>Bar El Ancla</b>, antes de que cierre": "<b>Job 1:</b> take the package to <b>Lola</b> at <b>The Anchor Bar</b> before it closes", "Destino: Bar El Ancla": "Destination: The Anchor Bar", "Hola, Álex. ¿Buscas una dirección? Pregúntame si te pierdes.": "Hi, Álex. Looking for an address? Ask me if you get lost.", "Lola está en el Bar El Ancla. Corre, que cierra.": "Lola's at The Anchor Bar. Hurry, it's closing.", "La pieza está en el Almacén del Mercado. Tráemela antes de medianoche.": "The part is at the Market Warehouse. Bring it to me before midnight.", "¡Gracias, Álex! Mira el puerto: han abierto la barrera.": "Thanks, Álex! Look at the port: they've opened the barrier.", "Ten cuidado ahí fuera, Álex.": "Be careful out there, Álex.", "Interrumpimos: a medianoche Puerto Bruma borrará otra calle. Elige cuál.": "We interrupt: at midnight Puerto Bruma will erase another street. Choose which one.", "Radio · 23:52": "Radio · 23:52", "Elige qué calle se borrará a medianoche.": "Choose which street will be erased at midnight.", "Elige qué calle se borrará a medianoche. Mira en el mapa qué acceso conservas para ir y volver del mercado.": "Choose which street will be erased at midnight. Check on the map which way you keep to get to the market and back.", "Sin prisa: el coche está parado.": "No rush: the car is stopped.", "<canvas id=\"chmap\" width=\"900\" height=\"260\"></canvas><div id=\"keepline\">Elige una opción para ver el resultado en el mapa</div>": "<canvas id=\"chmap\" width=\"900\" height=\"260\"></canvas><div id=\"keepline\">Choose an option to see the result on the map</div>", "Borrar la Avenida del Faro": "Erase Lighthouse Avenue", "Conservas la Calle Estrecha entre el mercado y el taller.": "You keep Narrow Street between the market and the workshop.", "Borrar la Calle Estrecha": "Erase Narrow Street", "Conservas la Avenida del Faro entre el mercado y el taller.": "You keep Lighthouse Avenue between the market and the workshop.", "✕ A medianoche se borra la <b>": "✕ At midnight they erase <b>", "</b> · ✔ Conservas la <b>": "</b> · ✔ You keep <b>", "Confirmar: borrar la ": "Confirm: erase ", " a medianoche": " at midnight", " (Enter)": " (Enter)", "<b>Fase 1 · Encargo 2:</b> recoge la pieza de Inés en el <b>Almacén del Mercado</b>": "<b>Chapter 1 · Job 2:</b> pick up Inés's part at the <b>Market Warehouse</b>", "Destino: Almacén del Mercado": "Destination: Market Warehouse", "A medianoche se borra la ": "At midnight they erase ", ". Tengo hasta entonces para llevarle la pieza a Inés.": ". I have until then to get the part to Inés.", "Reto final": "Final challenge", "Lleva la pieza a Inés antes de medianoche": "Take the part to Inés before midnight", "<b>Reto final:</b> lleva la pieza al <b>Taller de Inés</b>": "<b>Final challenge:</b> take the part to <b>Inés's Workshop</b>", "Ruta más rápida por la ": "Fastest route via ", "Ruta no disponible": "Route unavailable", "Medianoche. La ": "Midnight. ", " se está borrando.": " is being erased.", "¡El patio de Lola! Por ahí llego.": "Lola's yard! I can get through there.", "Sin señal de ruta. Atajo conocido: Patio del Ancla": "No route signal. Known shortcut: Anchor Yard", "<b>Reto final:</b> la ruta se ha borrado · cruza el <b>patio de Lola</b> hasta el taller": "<b>Final challenge:</b> the route has been erased · cross <b>Lola's yard</b> to the workshop", "El patio está cerrado: la llave la tiene Nico… ": "The yard is locked: Nico has the key... ", "Esas luces azules vienen del muelle. Marcan otro camino.": "Those blue lights come from the dock. They mark another way.", "Sin señal de ruta": "No route signal", "<b>Reto final:</b> la ruta se ha borrado · sigue las <b>luces del muelle</b> hasta el taller": "<b>Final challenge:</b> the route has been erased · follow the <b>dock lights</b> to the workshop", "¡La pieza! Con esto la furgoneta vuelve a arrancar.": "The part! With this the van will start again.", "Has venido por el patio de Lola… hacía años que nadie lo cruzaba.": "You came through Lola's yard... nobody had crossed it in years.", "¿Las luces del muelle? Hacía años que no se encendían para nadie.": "The dock lights? They hadn't lit up for anyone in years.", "Y justo antes de medianoche.": "And just before midnight.", "🔓 Puerto desbloqueado": "🔓 Port unlocked", "La barrera de la Calle del Muelle está abierta": "The barrier on Dock Street is open", "<b>Fase 1 completada.</b> Cruza la barrera del <b>puerto</b>": "<b>Chapter 1 complete.</b> Cross the <b>port</b> barrier", "Radio · central": "Radio · dispatch", "Álex, tenemos un paquete a tu nombre. Lo raro es que pone que tú mismo lo entregaste mañana.": "Álex, we have a package in your name. The weird thing is, it says you delivered it yourself tomorrow.", "<b>Nuevo encargo:</b> un <b>paquete a tu nombre</b> te espera en el puerto · cruza la barrera": "<b>New job:</b> a <b>package in your name</b> is waiting at the port · cross the barrier", "Fase 2 · El último ferry": "Chapter 2 · The Last Ferry", "Un paquete a tu nombre te espera en la Nave 3": "A package in your name is waiting at Shed 3", "<b>Fase 2 · Encargo 1:</b> recoge el <b>paquete a tu nombre</b> en la <b>Nave 3</b> · puedes parar en la <b>garita</b>": "<b>Chapter 2 · Job 1:</b> pick up the <b>package in your name</b> at <b>Shed 3</b> · you can stop at the <b>gatehouse</b>", "El puerto. Salva suele estar en la garita de la derecha.": "The port. Salva is usually at the gatehouse on the right.", "Aviso de maniobra en el muelle principal": "Crane operation warning on the main dock", "Maniobra de grúa: el muelle principal se cierra en 5 segundos": "Crane operation: the main dock closes in 5 seconds", "Radio del puerto": "Port radio", "Atención: maniobra de grúa. Se cierra el acceso al muelle principal.": "Attention: crane operation. Access to the main dock is closing.", "<b>Reto final:</b> lleva el paquete a la <b>marca del ferry</b> · el muelle principal se cierra": "<b>Final challenge:</b> take the package to the <b>ferry mark</b> · the main dock is closing", "Salva · por radio": "Salva · on the radio", "Álex, te abro el acceso de servicio: franja amarilla y letrero azul.": "Álex, I'm opening the service gate for you: yellow stripe and blue sign.", "Ruta nueva por el acceso de servicio": "New route through the service gate", "<b>Reto final:</b> espera en el muelle principal o usa el <b>acceso de servicio</b>": "<b>Final challenge:</b> wait at the main dock or use the <b>service gate</b>", "Marinero del ferry": "Ferry sailor", "Paquete a bordo. ¡Soltad amarras!": "Package on board. Cast off!", "Entraste por el <b>acceso de servicio</b> que te abrió Salva": "You came in through the <b>service gate</b> Salva opened for you", "Esperaste en el <b>muelle principal</b> a que terminara la maniobra": "You waited at the <b>main dock</b> for the crane to finish", "Entraste por el <b>muelle principal</b>": "You came in through the <b>main dock</b>", "🛳️ Ruta al ferry: ": "🛳️ Route to the ferry: ", "<b>Salva</b> (acceso de servicio)": "<b>Salva</b> (service gate)", "<b>Lola</b> (": "<b>Lola</b> (", "el patio del mercado": "the market yard", "el paquete del callejón": "the alley package", "<b>Nico</b> (la llave del patio)": "<b>Nico</b> (the yard key)", "<b>Inés</b> (la pieza de la furgoneta)": "<b>Inés</b> (the van part)", "🤝 Te ayudaron: ": "🤝 Who helped you: ", "🗺️ En el barrio desapareció la <b>": "🗺️ The street erased from the neighborhood: <b>", "📦 El paquete a tu nombre viaja hacia la otra orilla. Nadie sabe quién lo recogerá ayer.": "📦 The package in your name sails to the other shore. Nobody knows who will pick it up yesterday.", "↺ Te recolocamos ": "↺ You were reset ", " veces": " times", " vez": " time", " en el reto final": " in the final challenge", "El último ferry ha zarpado": "The last ferry has sailed", "Al otro lado de la niebla se enciende una luz que no sale en ningún mapa.": "On the other side of the fog, a light comes on that isn't on any map.", "Garita del Puerto": "Port Gatehouse", "¿Has visto? La avenida se ha apagado entera.": "Did you see? The whole avenue has gone dark.", "Dicen que la Calle Estrecha ya no está.": "They say Narrow Street is gone.", "¡Mi llave! Gracias, Álex.": "My key! Thanks, Álex.", "El patio es tuyo: va de detrás del taller al Almacén del Mercado.": "The yard is yours: it runs from behind the workshop to the Market Warehouse.", "La llave del patio la tiene Nico, en el quiosco, hacia el garaje.": "Nico has the yard key, at the kiosk, toward the garage.", "El patio está abierto. Úsalo cuando quieras.": "The yard is open. Use it whenever you like.", "Estoy cerrando, Álex. ¿Necesitas algo?": "I'm closing up, Álex. Need anything?", "Te traigo la llave del patio": "I've brought you the yard key", "La tiene Nico, en el quiosco.": "Nico has it, at the kiosk.", "¿Qué sabes del callejón?": "What do you know about the alley?", "Hasta luego": "See you", "¿Un paquete para el 7 del callejón? Es la letra de mi madre… Gracias, Álex.": "A package for number 7 on the alley? That's my mother's handwriting... Thank you, Álex.", "Y traes la llave del patio. El callejón ya no está, pero su patio sí: va de detrás del taller al mercado. Es tuyo.": "And you've brought the yard key. The alley is gone, but its yard isn't: it runs from behind the workshop to the market. It's yours.", "El callejón ya no está, pero su patio sí: va de detrás del taller al mercado. Te lo marco. La llave se la llevó Nico.": "The alley is gone, but its yard isn't: it runs from behind the workshop to the market. I'll mark it for you. Nico took the key.", "Nico está en el quiosco, hacia el garaje. Tráemela y el patio es tuyo.": "Nico is at the kiosk, toward the garage. Bring it to me and the yard is yours.", "Ahora no": "Not now", "Paso marcado en el mapa: Patio del Ancla": "Way marked on the map: Anchor Yard", "Patio del Ancla abierto: atajo marcado en el mapa": "Anchor Yard open: shortcut marked on the map", "El patio va del taller al mercado. Eso me ahorra media vuelta.": "The yard goes from the workshop to the market. That saves me half a loop.", " · el <b>patio</b> está abierto": " · the <b>yard</b> is open", "Así era el barrio en el 61. Ese callejón ya se borró una vez, cuando yo era niña.": "This is what the neighborhood looked like in '61. That alley was erased once before, when I was a girl.", "Cuando una calle se apaga, nunca vuelve. Fíjate bien en la que eliges.": "When a street goes dark, it never comes back. Choose carefully.", "Así era el barrio en el 61. Ese callejón ya se borró una vez.": "This is what the neighborhood looked like in '61. That alley was erased once before.", "Mira esta foto vieja del barrio.": "Look at this old photo of the neighborhood.", "¿La llave del patio de Lola? ¡Estaba en mi bolsillo! Llévasela tú, que yo cierro.": "Lola's yard key? It was in my pocket! You take it to her, I'm closing up.", "Llave recogida. Al Bar El Ancla.": "Key picked up. To The Anchor Bar.", "Lola está en el Bar El Ancla, un poco más adelante.": "Lola's at The Anchor Bar, a bit further on.", "¡Lola ya tiene su llave! Gracias, Álex.": "Lola has her key! Thanks, Álex.", "Recogiendo el puesto, Álex. Dicen que esta noche se borra otra calle.": "Packing up the stand, Álex. They say another street gets erased tonight.", "Por cierto, tengo la llave del patio de Lola. Me la llevé sin querer.": "By the way, I've got Lola's yard key. I took it by mistake.", "Llevársela a Lola": "Take it to Lola", "Está en el Bar El Ancla.": "She's at The Anchor Bar.", "Vale, se la guardo.": "Fine, I'll keep it.", "¡Ya lo tienes abierto! Franja amarilla, letrero azul. Corre.": "It's open for you! Yellow stripe, blue sign. Go.", "Recuerda: franja amarilla y letrero azul. Te lo abro cuando anuncien la maniobra.": "Remember: yellow stripe and blue sign. I'll open it when they announce the crane operation.", "¡Maniobra en el muelle! Están cerrando el acceso principal.": "Crane operation on the dock! They're closing the main access.", "¿El último ferry? Si la grúa entra en maniobra, cierran el muelle principal.": "The last ferry? If the crane starts operating, they close the main dock.", "¿Hay otro camino?": "Is there another way?", "Gracias, Salva": "Thanks, Salva", "Buen viaje, Álex.": "Safe trip, Álex.", "El acceso de servicio: la verja con franja amarilla y letrero azul, a la derecha, justo antes del muelle.": "The service gate: the gate with a yellow stripe and blue sign, on the right, just before the dock.", "Te lo abro ahora mismo.": "I'll open it right now.", "Cuando anuncien la maniobra te lo abro desde aquí. Si no, espera en la marca naranja.": "When they announce the crane operation I'll open it from here. If not, wait on the orange mark.", "Acceso de servicio marcado en el mapa": "Service gate marked on the map", "🔑 <b>Encargo opcional:</b> recoge la llave del patio en el <b>quiosco de Nico</b>": "🔑 <b>Optional job:</b> pick up the yard key at <b>Nico's kiosk</b>", "🔑 <b>Encargo opcional:</b> lleva la llave del patio al <b>Bar El Ancla</b>": "🔑 <b>Optional job:</b> take the yard key to <b>The Anchor Bar</b>", "✔ <b>Encargo de Lola completado:</b> el patio está abierto": "✔ <b>Lola's job done:</b> the yard is open", "Otra vez el callejón…": "The alley again...", "¿Se ha apagado la avenida?": "Has the avenue gone dark?", "¿Qué se ha borrado ahora?": "What's been erased now?", "¿Has visto eso?": "Did you see that?", "¡Las farolas se apagan!": "The streetlights are going out!", "¿Has oído eso?": "Did you hear that?", "el callejón": "the alley", "patio de la familia": "family yard", "Almacén": "Warehouse", "patio abierto": "yard open", "patio (cerrado)": "yard (locked)", " <small>(E)</small>": " <small>(E)</small>", "Coche recolocado en un punto seguro. Llevas lo mismo y tus decisiones siguen en pie.": "Car moved to a safe spot. You still have your cargo and your choices still stand.", "</b><small>Te recolocamos cerca. Conservas ": "</b><small>We moved you close by. You keep ", "la pieza": "the part", " y tus decisiones.</small>": " and your choices.</small>", "¡Cuidado con la grúa!": "Watch out for the crane!", "Muelle cerrado: espera en la marca naranja (10 s)": "Dock closed: wait on the orange mark (10 s)", "<b>Reto final:</b> espera en la marca naranja a que reabran el muelle": "<b>Final challenge:</b> wait on the orange mark until the dock reopens", " o pide a Salva el acceso de servicio": " or ask Salva for the service gate", "Muelle principal abierto de nuevo": "Main dock open again", "<b>Reto final:</b> aparca sobre la <b>marca del ferry</b> y confirma la entrega": "<b>Final challenge:</b> park on the <b>ferry mark</b> and confirm the delivery", "Prepárate para girar a la derecha": "Get ready to turn right", "Tu destino está a la izquierda: Taller de Inés": "Your destination is on the left: Inés's Workshop", "¡Enseguida te dejo paso!": "I'll let you through in a sec!", "<b>Furgoneta descargando:</b> espera unos segundos": "<b>Van unloading:</b> wait a few seconds", " o da la vuelta por el <b>patio</b>": " or go around through the <b>yard</b>", "¡Listo, todo tuyo!": "Done, all yours!", "Te has metido en la niebla": "You've driven into the fog", "🔒 Acceso de servicio cerrado · ": "🔒 Service gate closed · ", "Salva lo abrirá enseguida": "Salva will open it shortly", "habla con Salva en la garita o espera en el muelle": "talk to Salva at the gatehouse or wait at the dock", "¡Al agua!": "Into the water!", "⛴ Entregar el paquete en el ferry": "⛴ Deliver the package to the ferry", "💬 Hablar con ": "💬 Talk to ", "E · Hablar con ": "E · Talk to ", "habla con Inés en el taller": "talk to Inés at the workshop", "sigue por la Calle del Garaje": "keep going along Garage Street", "usa la Calle Estrecha": "take Narrow Street", " o el patio": " or the yard", "usa la Avenida del Faro": "take Lighthouse Avenue", "🔒 Puerto cerrado · se abrirá al terminar la Fase 1": "🔒 Port closed · opens when you finish Chapter 1", "ACCESO DE SERVICIO": "SERVICE GATE", "MUELLE PRINCIPAL": "MAIN DOCK", "CERRADO ": "CLOSED ", "MANIOBRA ": "CRANE ", "Llevas: ": "Carrying: ", " · 🔑 llave del patio": " · 🔑 yard key", "Completada · vuelve a jugarla": "Completed · play it again", "Termina la Fase 1 para abrir el puerto": "Finish Chapter 1 to open the port", "Voces activadas.": "Voices on.", "Tú": "You", "Taller": "Workshop", "Ferry": "Ferry", "todo": "everything", "paquete": "package", "pieza": "part", "llave": "key", "Operario": "Worker", "Desbloqueada": "Unlocked", "¡Fase 1 completada!": "Chapter 1 complete!", "Garaje": "Garage", "Puerto": "Port", "GARAJE": "GARAGE", "QUIOSCO": "KIOSK", "GARITA": "GATEHOUSE", "ESPERE": "WAIT", "Recalculando…": "Recalculating…", "Confirmar": "Confirm", "Quiosco": "Kiosk", "¡Ya va, ya va!": "Coming, coming!", "SERVICIO": "SERVICE", "Garita": "Gatehouse", "Completada": "Completed"};
+function T(s) { return LANG === 'en' && EN[s] !== undefined ? EN[s] : s; }
+function setLang(l) { try { localStorage.setItem('lauc_lang', l); } catch (e) {} location.reload(); }
+
+/* ============ Audio (sintetizado) ============ */
+const AU = (() => {
+  let ac, eng, engG, master;
+  function init() {
+    if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    master = ac.createGain(); master.gain.value = .7; master.connect(ac.destination);
+    // motor
+    eng = ac.createOscillator(); eng.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380;
+    engG = ac.createGain(); engG.gain.value = 0; eng.connect(f); f.connect(engG); engG.connect(master); eng.start();
+    // ambiente: viento filtrado
+    const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = ac.createBufferSource(); ns.buffer = nb; ns.loop = true; const nf = ac.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 420; nf.Q.value = .6;
+    const ng = ac.createGain(); ng.gain.value = .05; ns.connect(nf); nf.connect(ng); ng.connect(master); ns.start();
+    AU._noise = nb;
+  }
+  function tone(fr, dur, type = 'sine', vol = .2, delay = 0) { if (!ac) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = fr; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05); }
+  return {
+    init,
+    suspend() { try { if (ac) ac.suspend(); } catch (e) {} },
+    resume() { try { if (ac) ac.resume(); } catch (e) {} },
+    engine(v) { if (!ac) return; engG.gain.setTargetAtTime(Math.min(.09, .02 + Math.abs(v) * .00025), ac.currentTime, .1); eng.frequency.setTargetAtTime(45 + Math.abs(v) * .35, ac.currentTime, .1); },
+    stopEngine() { if (engG) engG.gain.setTargetAtTime(0, ac.currentTime, .2); },
+    radio() { tone(1320, .08, 'square', .06); tone(990, .1, 'square', .05, .09); },
+    clunk() { if (!ac) return; const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = AU._noise; f.type = 'lowpass'; f.frequency.value = 600; g.gain.setValueAtTime(.35, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .25); s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(ac.currentTime + .3); tone(70, .3, 'sine', .25); },
+    honk() { tone(392, .35, 'square', .09); tone(494, .35, 'square', .07); },
+    deliver() { [523, 659, 784].forEach((f, i) => tone(f, .25, 'triangle', .12, i * .09)); },
+    beep() { tone(1046, .12, 'square', .05); },
+    bell() { tone(1568, .35, 'triangle', .1); tone(1568, .35, 'triangle', .1, .4); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .32, 'triangle', .14, i * .11)); tone(1319, .6, 'sine', .08, .5); },
+    horn() { tone(98, 1.6, 'sawtooth', .12); tone(147, 1.6, 'sawtooth', .07); tone(98, 1.2, 'sawtooth', .1, 2); tone(147, 1.2, 'sawtooth', .06, 2); },
+    splash() { if (!ac) return; const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = AU._noise; f.type = 'bandpass'; f.frequency.value = 900; g.gain.setValueAtTime(.4, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .9); s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(ac.currentTime + 1); },
+    hum() { tone(55, 2.5, 'sine', .25); tone(58, 2.5, 'sine', .18); },
+  };
+})();
+
+function stickman(c, x, y, s, col, ph, wave) { // personaje de cabeza redonda (estilo Doomsday Dig)
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = 'round'; c.lineJoin = 'round';
+  const sw = Math.sin(ph || 0) * 5;
+  c.strokeStyle = '#000'; c.lineWidth = 3.2;
+  c.beginPath(); c.moveTo(-3, -6); c.lineTo(-5 - sw * .5, 7); c.moveTo(3, -6); c.lineTo(5 + sw * .5, 7); c.stroke();
+  c.fillStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(-8, -4); c.lineTo(-7, -20); c.quadraticCurveTo(0, -24, 7, -20); c.lineTo(8, -4); c.closePath(); c.fill(); c.stroke();
+  c.lineWidth = 3; c.beginPath(); c.moveTo(-7, -18); c.lineTo(-11 + sw * .4, -8); c.moveTo(7, -18);
+  if (wave) c.lineTo(12, -29 + Math.sin(ph * 2) * 3); else c.lineTo(11 - sw * .4, -8); c.stroke();
+  c.fillStyle = '#f2f0ea'; c.lineWidth = 2; c.beginPath(); c.arc(0, -31, 9.5, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#000'; c.beginPath(); c.arc(-3.2, -32, 1.6, 0, 7); c.arc(3.2, -32, 1.6, 0, 7); c.fill();
+  c.restore();
+}
+
+function drawCar(c, car) {
+  c.save(); c.translate(car.x, car.y); c.rotate(car.a); c.lineJoin = 'round';
+  const L = 66, Wd = 32, rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
+  // halo de contraste para verla desde lejos
+  c.fillStyle = 'rgba(255,255,255,.16)'; rr(-L / 2 - 7, -Wd / 2 - 7, L + 14, Wd + 14, 14); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.5)'; rr(-L / 2 + 3, -Wd / 2 + 4, L, Wd, 8); c.fill();             // sombra
+  c.fillStyle = '#111'; [[-22, -18], [-22, 14], [14, -18], [14, 14]].forEach(([x, y]) => c.fillRect(x, y, 13, 4)); // ruedas
+  c.fillStyle = '#d6332a'; c.strokeStyle = '#000'; c.lineWidth = 3; rr(-L / 2, -Wd / 2, L, Wd, 7); c.fill(); c.stroke(); // carrocería
+  c.fillStyle = '#f2efe6'; c.strokeStyle = '#000'; c.lineWidth = 2; rr(-L / 2 + 4, -Wd / 2 + 3, 40, Wd - 6, 4); c.fill(); c.stroke(); // techo caja de carga
+  c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1; for (let x = -L / 2 + 10; x < 10; x += 6) { c.beginPath(); c.moveTo(x, -Wd / 2 + 5); c.lineTo(x, Wd / 2 - 5); c.stroke(); }
+  c.fillStyle = '#d6332a'; c.fillRect(-L / 2 + 14, -4, 20, 8); c.fillStyle = '#fff'; c.font = '900 7px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BRUMA', -L / 2 + 24, .5);
+  c.fillStyle = '#7fb6e6'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.moveTo(12, -Wd / 2 + 4); c.lineTo(22, -Wd / 2 + 6); c.lineTo(22, Wd / 2 - 6); c.lineTo(12, Wd / 2 - 4); c.closePath(); c.fill(); c.stroke(); // parabrisas
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(14, -Wd / 2 + 7, 2, 8);
+  c.fillStyle = '#000'; c.fillRect(8, -Wd / 2 - 4, 5, 4); c.fillRect(8, Wd / 2, 5, 4); // retrovisores
+  c.fillStyle = '#fff8cf'; c.strokeStyle = '#000'; c.lineWidth = 1.5; [-Wd / 2 + 3, Wd / 2 - 9].forEach(y => { rr(L / 2 - 5, y, 5, 6, 2); c.fill(); c.stroke(); }); // faros
+  c.fillStyle = G && G.car.v < -5 ? '#fff' : '#ff2d2d'; [-Wd / 2 + 3, Wd / 2 - 9].forEach(y => c.fillRect(-L / 2 - 1, y, 3, 6)); // pilotos
+  const blink = Math.sin(performance.now() / 180) > 0; c.fillStyle = blink ? '#ffb400' : '#6a4a00'; c.beginPath(); c.arc(-L / 2 + 24, -Wd / 2 + 2, 2.5, 0, 7); c.fill(); // rotativo de reparto
+  c.restore(); c.textBaseline = 'alphabetic';
+}
+
+'use strict';
+/* =====================================================================
+   LA ÚLTIMA CALLE — campaña por fases
+   Fase 1 · El barrio de Inés   (paquete → elección → pieza → puerto desbloqueado)
+   Fase 2 · El último ferry     (Salva → Nave 3 → maniobra → embarque → el ferry zarpa)
+   ===================================================================== */
+const RW = 74, NW = 54, W = 4450, SEA = 1300, H = 1460;
+const SEG = {
+  garaje:    { name: T('Calle del Garaje'),      x1: 300,  y1: 600,  x2: 2400, y2: 600,  w: RW },
+  callejon1: { name: '',                      x1: 1300, y1: 600,  x2: 1300, y2: 920,  w: RW, g: 'callejon' },
+  callejon2: { name: T('Callejón de las Redes'), x1: 1300, y1: 920,  x2: 2200, y2: 920,  w: RW, g: 'callejon' },
+  taller:    { name: T('Calle del Taller'),      x1: 2400, y1: 600,  x2: 2400, y2: 1200, w: RW },
+  avenida:   { name: T('Avenida del Faro'),      x1: 2400, y1: 600,  x2: 3100, y2: 600,  w: RW, g: 'avenida' },
+  estrecha:  { name: T('Calle Estrecha'),        x1: 2400, y1: 1200, x2: 3100, y2: 1200, w: NW, g: 'estrecha' },
+  mercado:   { name: T('Calle del Mercado'),     x1: 3100, y1: 600,  x2: 3100, y2: 1200, w: RW },
+  patio:     { name: T('Patio del Ancla'),       x1: 2400, y1: 1000, x2: 3100, y2: 1000, w: NW },
+  muelle:    { name: T('Calle del Muelle'),      x1: 3100, y1: 760,  x2: 3720, y2: 760,  w: RW },
+  nave:      { name: '',                      x1: 3470, y1: 530,  x2: 3470, y2: 760,  w: NW },
+  servicio1: { name: T('Acceso de servicio'),    x1: 3620, y1: 760,  x2: 3620, y2: 1100, w: NW },
+  servicio2: { name: '',                      x1: 3620, y1: 1100, x2: 3720, y2: 1100, w: NW },
+};
+const AREAS = {
+  wharf:     { x: 3700, y: 620,  w: 540, h: 600 },
+  barBay:    { x: 1680, y: 518,  w: 130, h: 62 },
+  kioskBay:  { x: 990,  y: 518,  w: 130, h: 62 },
+  garitaBay: { x: 3230, y: 680,  w: 130, h: 60 },
+};
+const ERASE = {
+  callejon: [{ x: 1263, y: 637, w: 74, h: 320 }, { x: 1337, y: 883, w: 900, h: 74 }],
+  avenida:  [{ x: 2437, y: 563, w: 626, h: 74 }],
+  estrecha: [{ x: 2437, y: 1173, w: 626, h: 54 }],
+};
+const ERASE_ENDS = { callejon: [[1300, 642, 'h', RW]], avenida: [[2442, 600, 'v', RW], [3058, 600, 'v', RW]], estrecha: [[2442, 1200, 'v', NW], [3058, 1200, 'v', NW]] };
+const GNAME = { callejon: T('Callejón de las Redes'), avenida: T('Avenida del Faro'), estrecha: T('Calle Estrecha') };
+const KEEP = { avenida: T('Calle Estrecha'), estrecha: T('Avenida del Faro') };
+const SPOTS = {
+  garaje:  { x: 450,  y: 600,  name: T('Garaje') },
+  calle7:  { x: 1750, y: 920,  name: T('Callejón de las Redes, 7'), confirm: 1 },
+  taller:  { x: 2400, y: 1000, name: T('Taller de Inés') },
+  almacen: { x: 3100, y: 1000, name: T('Almacén del Mercado') },
+  puerto:  { x: 3330, y: 760,  name: T('Puerto') },
+  nave:    { x: 3470, y: 560,  name: T('Nave 3') },
+  ferry:   { x: 4000, y: 1128, name: T('Marca del ferry'), confirm: 1 },
+};
+const INES_T = { x: 2400, y: 1000, name: T('Taller de Inés'), confirm: 1 }, BAR_T = { x: 1745, y: 600, name: T('Bar El Ancla'), confirm: 1 };
+const GUIDE = { avenida: [[3100, 1000], [3100, 1200], [2400, 1200], [2400, 1000]], estrecha: [[3100, 1000], [3100, 600], [2400, 600], [2400, 1000]] }; // luces del muelle por el acceso que conservas
+const VANS = { avenida: { x: 2660, y: 1179, w: 86, h: 42 }, estrecha: { x: 2660, y: 578, w: 86, h: 44 } }; // la furgoneta aparece en el acceso que conservas
+const PATIO_GATE = { x: 3040, y: 973, w: 12, h: 54 };
+const PORT_GATE = { x: 3184, y: 723, w: 12, h: 74 };
+const MAIN_GATE = { x: 3676, y: 723, w: 12, h: 74 };
+const SERV_GATE = { x: 3593, y: 840, w: 54, h: 12 };
+const CRANE_ZONE = { x: 3740, y: 650, w: 280, h: 230 };
+const FERRY_MARK = { x: 3948, y: 1098, w: 104, h: 62 };
+const WAIT_BOX = { x: 3560, y: 728, w: 96, h: 64 };
+const JX = [[1300, 600], [2400, 600], [2400, 1200], [1300, 920], [3100, 600], [3100, 1200], [2400, 1000], [3100, 1000], [3100, 760], [3470, 760], [3620, 760], [3620, 1100]];
+const FIXED = [
+  { x: 2250, y: 930,  w: 100, h: 140, c: 26, kind: 'taller', label: T('TALLER INÉS') },
+  { x: 395,  y: 485,  w: 110, h: 72,  c: 3,  kind: 'garage', label: T('GARAJE') },
+  { x: 1660, y: 428,  w: 160, h: 82,  c: 2,  kind: 'bar', label: T('BAR EL ANCLA') },
+  { x: 985,  y: 452,  w: 110, h: 58,  c: 5,  kind: 'kiosk', label: T('QUIOSCO') },
+  { x: 3152, y: 900,  w: 150, h: 72,  c: 1,  kind: 'almacen', label: T('ALMACÉN DEL MERCADO') },
+  { x: 3245, y: 616,  w: 64,  h: 52,  c: 3,  kind: 'garita', label: T('GARITA') },
+  { x: 3400, y: 400,  w: 140, h: 100, c: 1,  kind: 'nave', label: T('NAVE 3') },
+];
+
+function segRect(s) {
+  return s.x1 === s.x2
+    ? { x: s.x1 - s.w / 2, y: Math.min(s.y1, s.y2) - s.w / 2, w: s.w, h: Math.abs(s.y2 - s.y1) + s.w }
+    : { x: Math.min(s.x1, s.x2) - s.w / 2, y: s.y1 - s.w / 2, w: Math.abs(s.x2 - s.x1) + s.w, h: s.w };
+}
+const inR = (p, r, m = 0) => p.x > r.x - m && p.x < r.x + r.w + m && p.y > r.y - m && p.y < r.y + r.h + m;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/* ---------- farolas ---------- */
+const LAMPS = [];
+for (const k in SEG) {
+  const s = SEG[k], hz = s.y1 === s.y2, len = hz ? s.x2 - s.x1 : s.y2 - s.y1, n = Math.max(1, Math.floor(len / 120));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, side = i % 2 ? 1 : -1, off = s.w / 2 + 9;
+    const x = hz ? s.x1 + t * (s.x2 - s.x1) : s.x1 + side * off, y = hz ? s.y1 + side * off : s.y1 + t * (s.y2 - s.y1);
+    if (JX.some(([jx, jy]) => Math.abs(jx - x) < 50 && Math.abs(jy - y) < 50)) continue;
+    LAMPS.push({ seg: k, g: s.g || null, x, y, on: 1, fade: 1 });
+  }
+}
+[[3712, 640], [4228, 640], [4228, 1000], [3712, 1200], [4100, 640]].forEach(([x, y]) => LAMPS.push({ seg: 'wharf', g: null, x, y, on: 1, fade: 1 }));
+
+/* ---------- capa de calles pre-renderizada ---------- */
+const ROADLAYER = document.createElement('canvas');
+function buildRoadLayer() {
+  ROADLAYER.width = W; ROADLAYER.height = H; const c = ROADLAYER.getContext('2d');
+  const SW = 16, segs = Object.values(SEG).map(segRect), bays = [AREAS.barBay, AREAS.kioskBay, AREAS.garitaBay], all = segs.concat(bays);
+  let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  // agua del puerto
+  c.fillStyle = '#071322'; c.fillRect(3640, 1180, W - 3640, H - 1180);
+  for (const r of all) { c.fillStyle = '#000'; c.fillRect(r.x - SW - 3, r.y - SW - 3, r.w + 2 * SW + 6, r.h + 2 * SW + 6); }
+  for (const r of all) { c.fillStyle = '#8d8a86'; c.fillRect(r.x - SW, r.y - SW, r.w + 2 * SW, r.h + 2 * SW); }
+  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1;
+  for (const r of all) { for (let x = r.x - SW; x < r.x + r.w + SW; x += 18) { c.beginPath(); c.moveTo(x, r.y - SW); c.lineTo(x, r.y + r.h + SW); c.stroke(); } for (let y = r.y - SW; y < r.y + r.h + SW; y += 18) { c.beginPath(); c.moveTo(r.x - SW, y); c.lineTo(r.x + r.w + SW, y); c.stroke(); } }
+  for (const r of all) { c.fillStyle = '#c9c5bd'; c.fillRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); }
+  for (const r of all) { c.fillStyle = '#34363d'; c.fillRect(r.x, r.y, r.w, r.h); }
+  // muelle de hormigón: sin bordillo hacia el agua
+  const Wf = AREAS.wharf; c.fillStyle = '#000'; c.fillRect(Wf.x - 3, Wf.y - 3, Wf.w + 6, Wf.h + 3); c.fillStyle = '#6d6a64'; c.fillRect(Wf.x, Wf.y, Wf.w, Wf.h);
+  c.strokeStyle = 'rgba(0,0,0,.25)'; for (let x = Wf.x; x < Wf.x + Wf.w; x += 60) { c.beginPath(); c.moveTo(x, Wf.y); c.lineTo(x, Wf.y + Wf.h); c.stroke(); } for (let y = Wf.y; y < Wf.y + Wf.h; y += 60) { c.beginPath(); c.moveTo(Wf.x, y); c.lineTo(Wf.x + Wf.w, y); c.stroke(); }
+  c.fillStyle = '#e8c04a'; c.fillRect(Wf.x, Wf.y + Wf.h - 10, Wf.w, 6); for (let x = Wf.x + 30; x < Wf.x + Wf.w; x += 90) { c.fillStyle = '#222'; c.beginPath(); c.arc(x, Wf.y + Wf.h - 18, 7, 0, 7); c.fill(); }
+  for (const r of segs.concat(bays)) for (let i = 0; i < r.w * r.h / 30; i++) { c.fillStyle = rn() < .5 ? 'rgba(0,0,0,.22)' : 'rgba(255,255,255,.06)'; c.fillRect(r.x + rn() * r.w, r.y + rn() * r.h, 1.6, 1.6); }
+  for (const r of segs) for (let i = 0; i < r.w * r.h / 9000; i++) { c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(r.x + rn() * r.w, r.y + rn() * r.h, 6 + rn() * 14, 4 + rn() * 8, rn() * 3, 0, 7); c.fill(); }
+  // patio: adoquines claros
+  { const r = segRect(SEG.patio); c.fillStyle = '#5c5750'; c.fillRect(r.x + RW / 2, r.y, r.w - RW, r.h); c.strokeStyle = 'rgba(0,0,0,.3)'; for (let x = r.x + RW / 2; x < r.x + r.w - RW / 2; x += 16) { c.beginPath(); c.moveTo(x, r.y); c.lineTo(x, r.y + r.h); c.stroke(); } }
+  // marcas viales
+  const nearJ = (x, y, m) => JX.some(([jx, jy]) => Math.abs(jx - x) < m && Math.abs(jy - y) < m);
+  for (const k in SEG) { if (k === 'patio') continue; const s = SEG[k], hz = s.y1 === s.y2, a = hz ? s.x1 : s.y1, b = hz ? s.x2 : s.y2, half = s.w / 2;
+    for (let t = a; t < b; t += 4) { const x = hz ? t : s.x1, y = hz ? s.y1 : t; if (nearJ(x, y, half + 20) || inR({ x, y }, Wf)) continue;
+      c.fillStyle = 'rgba(235,235,225,.85)'; if (hz) { c.fillRect(t, y - half + 5, 4, 2.5); c.fillRect(t, y + half - 7.5, 4, 2.5); } else { c.fillRect(x - half + 5, t, 2.5, 4); c.fillRect(x + half - 7.5, t, 2.5, 4); }
+      if (s.w > 60 && (t % 40) < 22) { c.fillStyle = '#f4f1e4'; if (hz) c.fillRect(t, y - 2, 4, 4); else c.fillRect(x - 2, t, 4, 4); } } }
+  const onSeg = (x, y) => segs.some(r => inR({ x, y }, r)) && !inR({ x, y }, Wf);
+  const zebra = (cx, cy, vb, half) => { c.fillStyle = '#f4f1e4'; for (let i = -half + 6; i < half - 6; i += 10) { if (vb) c.fillRect(cx - 9, cy + i, 18, 6); else c.fillRect(cx + i, cy - 9, 6, 18); } };
+  for (const [jx, jy] of JX) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cx = jx + dx * (RW / 2 + 14), cy = jy + dy * (RW / 2 + 14); if (onSeg(cx, cy)) zebra(cx, cy, !!dx, (Object.values(SEG).find(s => inR({ x: cx, y: cy }, segRect(s))) || { w: RW }).w / 2); }
+  // zonas pintadas
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const pbox = (r, t, col = '#ffcf5a', sz = 13) => { c.setLineDash([8, 6]); c.lineWidth = 3; c.strokeStyle = col; c.strokeRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8); c.setLineDash([]); c.fillStyle = col; c.font = `900 ${sz}px system-ui`; c.fillText(t, r.x + r.w / 2, r.y + r.h / 2); };
+  pbox({ x: AREAS.barBay.x, y: AREAS.barBay.y, w: AREAS.barBay.w, h: 48 }, T('P  PARADA BREVE')); pbox({ x: AREAS.kioskBay.x, y: AREAS.kioskBay.y, w: AREAS.kioskBay.w, h: 48 }, T('P  PARADA BREVE'));
+  pbox({ x: AREAS.garitaBay.x, y: AREAS.garitaBay.y, w: AREAS.garitaBay.w, h: 46 }, T('P  GARITA'));
+  pbox(WAIT_BOX, T('ESPERE'), '#f0a030', 12);
+  c.fillStyle = 'rgba(240,200,60,.9)'; c.fillRect(FERRY_MARK.x, FERRY_MARK.y, FERRY_MARK.w, FERRY_MARK.h); c.fillStyle = '#1a1406'; c.fillRect(FERRY_MARK.x + 6, FERRY_MARK.y + 6, FERRY_MARK.w - 12, FERRY_MARK.h - 12); c.fillStyle = '#f0c83c'; c.font = '900 15px system-ui'; c.fillText(T('⛴ FERRY'), FERRY_MARK.x + FERRY_MARK.w / 2, FERRY_MARK.y + FERRY_MARK.h / 2);
+  // acceso de servicio: franja amarilla en el suelo
+  for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#1a1a1a' : '#f2c230'; c.fillRect(3593 + i * 9, 818, 9, 14); }
+  c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+  for (const k in SEG) { const s = SEG[k], hz = s.y1 === s.y2; for (let t = 90; t < Math.abs(hz ? s.x2 - s.x1 : s.y2 - s.y1); t += 260) { const x = hz ? s.x1 + t : s.x1 + s.w / 4, y = hz ? s.y1 + s.w / 4 : s.y1 + t; c.fillStyle = '#24262b'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); c.strokeStyle = '#4a4c52'; c.stroke(); } }
+}
+buildRoadLayer();
+
+/* ---------- edificios ---------- */
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const BUILD = [];
+(function makeCity() {
+  const blocked = Object.values(SEG).map(s => { const q = segRect(s); return { x: q.x - 22, y: q.y - 22, w: q.w + 44, h: q.h + 44 }; })
+    .concat(Object.values(AREAS).map(a => ({ x: a.x - 22, y: a.y - 22, w: a.w + 44, h: a.h + 44 })))
+    .concat(FIXED.map(f => ({ x: f.x - 8, y: f.y - 8, w: f.w + 16, h: f.h + 16 })))
+    .concat([{ x: 0, y: SEA - 12, w: W, h: 400 }, { x: 3640, y: 1170, w: 900, h: 400 }, { x: 3700, y: 560, w: 600, h: 80 }]);
+  for (let i = 0; i < 9000 && BUILD.length < 260; i++) {
+    const w = 60 + rnd() * 90, h = 50 + rnd() * 80, x = 20 + rnd() * (W - w - 40), y = 20 + rnd() * (SEA - 30 - h);
+    if (blocked.some(o => x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y)) continue;
+    if (BUILD.some(o => x < o.x + o.w + 10 && x + w + 10 > o.x && y < o.y + o.h + 10 && y + h + 10 > o.y)) continue;
+    const b = { x, y, w, h, win: [], c: 14 + Math.floor(rnd() * 10) };
+    for (let k = 0; k < 6; k++) b.win.push([rnd() * (w - 12) + 4, rnd() * (h - 12) + 4, rnd() < .55]);
+    BUILD.push(b);
+  }
+  FIXED.forEach(f => { const b = Object.assign({ win: [] }, f); for (let k = 0; k < 6; k++) b.win.push([8 + (k % 3) * (f.w - 24) / 2, 10 + Math.floor(k / 3) * (f.h - 26), k < 2]); BUILD.push(b); });
+})();
+const SAFE = [];
+for (const k in SEG) { const s = SEG[k], hz = s.y1 === s.y2, len = hz ? s.x2 - s.x1 : s.y2 - s.y1; for (let t = 0; t <= len; t += 80) SAFE.push({ x: hz ? s.x1 + t : s.x1, y: hz ? s.y1 : s.y1 + t, a: hz ? 0 : Math.PI / 2 }); }
+[[3850, 900], [4000, 1040], [4150, 760]].forEach(([x, y]) => SAFE.push({ x, y, a: Math.PI / 2 }));
+
+/* ============ Progreso de campaña (se guarda entre partidas) ============ */
+const store = { get(k, d) { try { const v = localStorage.getItem('lauc_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('lauc_' + k, JSON.stringify(v)); } catch (e) {} } };
+let CAMP = store.get('camp', { unlocked: 1, choice: null, lola: false, nico: false, p1fails: 0 });
+
+/* ============ Registro para pruebas con jugadores (?prueba en la dirección) ============ */
+const TESTMODE = /[?&]prueba/.test(location.search);
+const LOG = { s: null,
+  start() { this.s = { inicio: new Date().toLocaleString('es-ES'), t0: performance.now(), voluntarias: [], fails: 0, recovers: 0, crossed: false }; this.save(); },
+  rel() { return Math.round((performance.now() - this.s.t0) / 1000); },
+  vol(who) { if (!this.s) return; if (!this.s.voluntarias.includes(who)) this.s.voluntarias.push(who); this.save(); },
+  mark(k) { if (!this.s || this.s[k] !== undefined) return; this.s[k] = this.rel(); this.save(); },
+  save() { if (!this.s) return; const all = store.get('log', []), o = Object.assign({}, this.s); delete o.t0; const i = all.findIndex(x => x.inicio === o.inicio); if (i >= 0) all[i] = o; else all.push(o); store.set('log', all.slice(-40)); },
+};
+function logRows() {
+  return store.get('log', []).map((x, i) => ({ n: i + 1, inicio: x.inicio,
+    curiosidad: x.voluntarias.length ? x.voluntarias.join(', ') : 'nadie',
+    preguntaInes: x.askedInes !== undefined && x.lost !== undefined ? (x.askedInes - x.lost) + ' s tras perder la dirección' : 'no',
+    desvio: x.delivered !== undefined && x.midnight !== undefined ? (x.delivered - x.midnight) + ' s · ' + (x.route === 'patio' ? 'patio' : x.route === 'lights' ? 'luces del muelle' : 'GPS') : 'sin terminar',
+    ayuda: x.fails + ' fallos · ' + x.recovers + ' recolocaciones',
+    barrera: x.unlock === undefined ? '—' : x.crossed ? 'cruzó a los ' + (x.cross - x.unlock) + ' s' : 'no cruzó' + (x.closed ? ' (volvió al menú)' : '') }));
+}
+function renderLog() {
+  if (!TESTMODE) return; const e = $('testlog'); e.style.display = 'block'; const rows = logRows();
+  e.innerHTML = '<b>Registro de prueba</b> · ' + rows.length + ' partidas <button id="logcopy">Copiar</button> <button id="logclear">Borrar</button>' +
+    '<table><tr><th>#</th><th>¿Paró a hablar por curiosidad?</th><th>¿Preguntó a Inés?</th><th>Desvío final</th><th>Ayuda</th><th>¿Cruzó la barrera?</th></tr>' +
+    rows.map(r => `<tr><td>${r.n}</td><td>${r.curiosidad}</td><td>${r.preguntaInes}</td><td>${r.desvio}</td><td>${r.ayuda}</td><td>${r.barrera}</td></tr>`).join('') + '</table>';
+  $('logcopy').onclick = () => { const t = rows.map(r => [r.n, r.inicio, r.curiosidad, r.preguntaInes, r.desvio, r.ayuda, r.barrera].join('\t')).join('\n'); try { navigator.clipboard.writeText('#\tinicio\tcuriosidad\tpregunta a Inés\tdesvío\tayuda\tbarrera\n' + t); $('logcopy').textContent = 'Copiado'; } catch (err) {} };
+  $('logclear').onclick = () => { store.set('log', []); renderLog(); };
+}
+
+/* ============ Estado ============ */
+let G, last = 0;
+const keys = {};
+function newGame(phase) {
+  G = {
+    phase, t: 0, clock: 23 * 60 + 41, state: 'intro', step: null, choice: null, er: {},
+    car: { x: SPOTS.garaje.x + 40, y: SPOTS.garaje.y + 14, a: 0, v: 0 },
+    cargo: 'paquete', target: null, peds: [], bubbles: [], van: null, walker: null,
+    honkT: 0, shake: 0, cam: { x: SPOTS.garaje.x, y: SPOTS.garaje.y }, look: null,
+    flags: {}, stuckT: 0, startedAt: performance.now(), timers: [], gpsSaid: {}, talked: {},
+    keys: null, patio: { open: false, t: 0 }, port: { open: false, t: 0 }, tallerLit: 0,
+    serv: { open: false, t: 0 }, man: null, salvaHelp: false, route2: null, fails: 0, ferryOut: null, fogT: 0,
+  };
+  LAMPS.forEach(l => { l.on = 1; l.fade = 1; });
+}
+const later = (s, fn) => G.timers.push({ at: G.t + s, fn });
+
+/* ============ HUD / diálogos ============ */
+const $ = id => document.getElementById(id);
+const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+function card(img, dim) { const k = $('card'); if (!img) { k.style.display = 'none'; k.className = ''; return; } const im = k.querySelector('img'); im.style.animation = 'none'; im.offsetHeight; im.style.animation = ''; im.src = 'art/' + img + '_full.jpg'; k.className = dim ? 'dim' : ''; k.style.display = 'block'; }
+function say(list, then, img) { G.dlg = list.slice(); G.after = then; G.state = 'talk'; G.car.v = 0; card(img || null); showLine(); }
+function talk(lines, opts, img) { G.talkOpts = opts || null; G.car.v = 0; if (lines.length) say(lines, null, img); else { G.state = 'talk'; card(img || null); showOpts(); } }
+function showOpts() {
+  G.state = 'opts'; $('box').style.display = 'block'; const c = $('choices'); c.innerHTML = '';
+  $('box').querySelector('.hint').textContent = T('Elige una opción') + (TOUCH ? '' : T(' (teclas ') + G.talkOpts.map((o, i) => i + 1).join(', ') + ')');
+  G.talkOpts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'btn opt'; b.innerHTML = (TOUCH ? '' : '<kbd>' + (i + 1) + '</kbd> ') + o.label;
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pickOpt(i); }); c.appendChild(b); });
+}
+function pickOpt(i) { if (!G || G.state !== 'opts' || !G.talkOpts[i]) return; const f = G.talkOpts[i].fn; G.talkOpts = null; $('choices').innerHTML = ''; $('box').style.display = 'none'; card(null); G.state = 'drive'; G.car.v = 0; if (f) f(); }
+function showLine() {
+  const d = G.dlg.shift(); if (!d && G.talkOpts) { showOpts(); return; }
+  if (!d) { $('box').style.display = 'none'; card(null); hidePhoto(); shutUp(); const f = G.after; G.after = null; G.state = 'drive'; if (f) f(); return; }
+  $('box').style.display = 'block'; $('choices').innerHTML = '';
+  $('box').querySelector('.who').textContent = d[0]; $('box').querySelector('.txt').textContent = d[1]; drawFace(d[0]); voice(d[0], d[1], 2);
+  $('box').querySelector('.hint').textContent = (TOUCH ? T('Toca aquí') : T('Espacio o toca aquí')) + T(' para continuar ▸');
+  if (/Radio|GPS/.test(d[0])) AU.radio();
+}
+$('box').addEventListener('pointerdown', e => { if (G && G.state === 'talk') { e.stopPropagation(); showLine(); } });
+/* ============ Voces (actores grabados + síntesis del navegador de reserva) ============ */
+const VOZ = { on: store.get('voz', true), list: [], prio: 0 };
+const PERS = { // tono y velocidad de cada personaje; f = mujer, m = hombre
+  'Inés': { g: 'f', pitch: 1.05, rate: 1.02 }, 'Lola': { g: 'f', pitch: .85, rate: .92 }, 'Rosa': { g: 'f', pitch: 1.2, rate: 1.08 },
+  'Álex': { g: 'm', pitch: 1.0, rate: 1.02 }, 'Nico': { g: 'm', pitch: 1.3, rate: 1.12 }, 'Salva': { g: 'm', pitch: .72, rate: .9 },
+  'Paco': { g: 'm', pitch: .85, rate: .96 }, 'Operario': { g: 'm', pitch: .7, rate: 1.05 }, 'Marinero': { g: 'm', pitch: .6, rate: .9 },
+  'Radio': { g: 'm', pitch: .95, rate: 1.12 }, 'GPS': { g: 'f', pitch: 1.0, rate: 1.05 },
+  'Ferry sailor': { g: 'm', pitch: .6, rate: .9 }, 'Port radio': { g: 'm', pitch: .95, rate: 1.12 }, 'Worker': { g: 'm', pitch: .7, rate: 1.05 },
+};
+const FEM = /(samantha|karen|moira|tessa|victoria|zira|aria|jenny|serena|fiona|ava|allison|susan|google us english|google uk english female|m[oó]nica|paulina|helena|laura|elvira|lucia|luc[ií]a|marisol|conchita|sabina|paloma|esperanza|carmen|female|mujer|google español(?! de))/i, MAS = /(daniel|alex|fred|tom|aaron|arthur|david|mark|guy|ryan|google uk english male|jorge|diego|pablo|[aá]lvaro|juan|enrique|carlos|miguel|male|hombre|antonio|ra[uú]l)/i;
+function loadVoices() { try { VOZ.list = speechSynthesis.getVoices().filter(v => LANG === 'en' ? /^en/i.test(v.lang) : /^es/i.test(v.lang)).sort((a, b) => LANG === 'en' ? (b.lang === 'en-US') - (a.lang === 'en-US') : (b.lang === 'es-ES') - (a.lang === 'es-ES')); } catch (e) {} }
+if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function pickVoice(g) { const L = VOZ.list; if (!L.length) return null; const want = g === 'f' ? FEM : MAS; return L.find(v => want.test(v.name)) || L[0]; }
+// prio: 2 = diálogo, 1 = subtítulo, 0 = GPS (lo menos importante no corta a lo más importante)
+const VKEY = t => t.replace(/<[^>]+>/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ]+/g, '');
+const REC = { map: {}, au: null, ok: false }; const VOZDIR = LANG === 'en' ? 'voz_en/' : 'voz/';
+try { fetch(VOZDIR + 'voz.json').then(r => r.ok ? r.json() : {}).then(m => { for (const k in m) { const [w, t] = k.split('|'); REC.map[VKEY(w) + '|' + VKEY(t)] = VOZDIR + m[k]; if (!REC.map[VKEY(t)]) REC.map[VKEY(t)] = VOZDIR + m[k]; } REC.ok = true; }).catch(() => {}); } catch (e) {}
+function recAudio() { if (!REC.au) { REC.au = new Audio(); REC.au.preload = 'auto'; REC.au.onended = () => (VOZ.prio = 0); } return REC.au; }
+function busy() { return (REC.au && !REC.au.paused && !REC.au.ended) || (window.speechSynthesis && speechSynthesis.speaking); }
+function ttsSay(who, text, prio) {
+  if (!window.speechSynthesis || navigator.webdriver) return;
+  try {
+    speechSynthesis.cancel(); VOZ.prio = prio;
+    const key = Object.keys(PERS).find(k => who.startsWith(k)) || (/Radio|central/i.test(who) ? 'Radio' : 'Álex'), P = PERS[key];
+    const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, '').replace(/…/g, '... ')); u.lang = LANG === 'en' ? 'en-US' : 'es-ES'; u.pitch = P.pitch; u.rate = P.rate; u.volume = .95;
+    const v = pickVoice(P.g); if (v) { u.voice = v; u.lang = v.lang; if (!(P.g === 'f' ? FEM : MAS).test(v.name)) u.pitch = Math.max(.1, Math.min(2, P.pitch * (P.g === 'f' ? 1.15 : .85))); }
+    u.onend = () => (VOZ.prio = 0); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+// prio: 2 = diálogo, 1 = subtítulo, 0 = GPS (lo menos importante no corta a lo más importante)
+function voice(who, text, prio = 2) {
+  const src = REC.map[VKEY(who) + '|' + VKEY(text)] || REC.map[VKEY(text)];
+  (window.__voz = window.__voz || []).push([who, text, src ? 'actor' : 'tts']);
+  if (!VOZ.on) return;
+  if (busy() && prio < VOZ.prio) return;
+  shutUp();
+  if (src) {
+    const a = recAudio(); VOZ.prio = prio;
+    try { a.src = src; a.volume = 1; const p = a.play(); if (p && p.catch) p.catch(() => ttsSay(who, text, prio)); } catch (e) { ttsSay(who, text, prio); }
+    return;
+  }
+  ttsSay(who, text, prio);
+}
+function shutUp() { try { if (window.speechSynthesis) speechSynthesis.cancel(); if (REC.au) REC.au.pause(); VOZ.prio = 0; } catch (e) {} }
+function setVoz(on) { VOZ.on = on; store.set('voz', on); if (!on) shutUp(); document.querySelectorAll('.vozbtn').forEach(b => (b.textContent = on ? T('🔊 Voces') : T('🔇 Voces'))); }
+let gpsT = 0;
+function gps(text, speak = true, mode = '') {
+  const e = $('gps'), ic = mode === 'turn' || mode === 'bad' ? '<i>↱</i>' : mode === 'calc' ? '<i class="spin">⟳</i>' : '';
+  G.gpsDist = /gira|destino/i.test(text) && !/Recalculando/.test(text);
+  e.className = mode; e.innerHTML = ic + '<span>GPS</span> ' + text + '<em id="gpsd"></em>'; e.style.opacity = 1; clearTimeout(gpsT); gpsT = setTimeout(() => (e.style.opacity = 0), mode === 'calc' ? 9000 : 5200); AU.radio();
+  if (speak) voice('GPS', text, 0);
+}
+let subT = 0;
+function sub(who, text, secs = 4.5) { voice(who, text, 1); const e = $('sub'); e.innerHTML = '<b>' + who + ':</b> ' + text; e.style.opacity = 1; clearTimeout(subT); subT = setTimeout(() => (e.style.opacity = 0), secs * 1000); }
+function bubble(x, y, text, secs = 4) { G.bubbles.push({ x, y, text, until: G.t + secs }); }
+let banT = 0;
+function banner(big, small, secs = 3.2) { const e = $('banner'); e.innerHTML = '<b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : ''); e.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => e.classList.remove('on'), secs * 1000); }
+function setTarget(spot, html) { G.target = spot; $('obj').innerHTML = html; }
+function side(html) { const e = $('obj2'); if (html) { e.innerHTML = html; e.style.display = 'block'; } else e.style.display = 'none'; }
+
+const FACES = {}; ['driver', 'ines', 'salva', 'peds'].forEach(n => { const im = new Image(); im.src = 'art/face_' + n + '.jpg'; FACES[n] = im; });
+function drawFace(who) {
+  const f = $('face'), c = f.getContext('2d'); c.clearRect(0, 0, 120, 120);
+  if (/Radio|GPS/.test(who)) { c.fillStyle = '#2a2f45'; c.fillRect(25, 40, 70, 46); c.fillStyle = '#ffcf5a'; c.beginPath(); c.arc(48, 63, 12, 0, 7); c.fill(); c.fillStyle = '#11152a'; c.fillRect(66, 52, 20, 4); c.fillRect(66, 60, 20, 4); c.fillRect(66, 68, 20, 4); c.strokeStyle = '#8a8fa6'; c.lineWidth = 3; c.beginPath(); c.moveTo(80, 40); c.lineTo(95, 18); c.stroke(); return; }
+  const fk = /^Inés/.test(who) ? 'ines' : /^Salva/.test(who) ? 'salva' : /^Álex/.test(who) ? 'driver' : null;
+  if (fk && FACES[fk].complete && FACES[fk].naturalWidth) { c.drawImage(FACES[fk], 0, 0, 120, 120); return; }
+  const npc = Object.values(STOPS).find(st => who.startsWith(st.name));
+  stickman(c, 60, 96, 2.1, npc ? npc.col : /Operari/.test(who) ? '#f08a24' : /Paco/.test(who) ? '#b08a5a' : /Rosa/.test(who) ? '#c9a0dc' : '#e9e4d6', 0, true);
+}
+
+/* ============ Ruta del GPS ============ */
+function route() {
+  const c = G.car, s = G.step; let w = null;
+  if (s === 'p1_addr') w = G.flags.recalcing ? [[2400, 600], [2400, 1000]] : [[1300, 600], [1300, 920], [1750, 920]];
+  else if (s === 'p1_lola') w = Math.abs(c.x - 2400) < 50 && c.y > 640 ? [[2400, 600], [1745, 600]] : [[1745, 600]];
+  else if (s === 'p1_pick') w = Math.abs(c.y - 600) < 60 && c.x < 2400 ? [[2400, 600], [3100, 600], [3100, 1000]] : G.patio.open ? [[2400, 1000], [3100, 1000]] : [[2400, 600], [3100, 600], [3100, 1000]];
+  else if (s === 'p1_deliver') w = !G.er[G.choice] ? (G.choice === 'avenida' ? [[3100, 600], [2400, 600], [2400, 1000]] : [[3100, 1200], [2400, 1200], [2400, 1000]]) : G.guide === 'patio' ? [[3100, 1000], [2400, 1000]] : null; // el GPS no conoce el patio hasta que la ruta se borra
+  else if (s === 'p1_port') w = G.patio.open ? [[3100, 1000], [3100, 760], [3330, 760]] : G.choice === 'avenida' ? [[2400, 1200], [3100, 1200], [3100, 760], [3330, 760]] : [[2400, 600], [3100, 600], [3100, 760], [3330, 760]];
+  else if (s === 'p2_pick') w = [[3470, 760], [3470, 560]];
+  else if (s === 'p2_ferry') w = G.serv.open && !(G.man && G.man.phase === 'open') ? [[3470, 760], [3620, 760], [3620, 1100], [3800, 1100], [4000, 1128]] : [[3470, 760], [3620, 760], [3800, 760], [4000, 760], [4000, 1128]];
+  if (!w) return null;
+  const pts = [[c.x, c.y]].concat(w);
+  while (pts.length > 2 && Math.hypot(pts[1][0] - pts[2][0], pts[1][1] - pts[2][1]) > Math.hypot(c.x - pts[2][0], c.y - pts[2][1]) - 5) pts.splice(1, 1);
+  if (s === 'p1_addr' && !G.flags.recalcing && c.x > 1340) return null;
+  return pts;
+}
+function growRoute(pts, f) {
+  if (f >= 1) return pts; let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  let left = L * f; const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d >= left) { const k = left / d; out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k]); return out; } left -= d; out.push(pts[i]); }
+  return out;
+}
+function drawRoute(c, pts, lw = 1) {
+  if (!pts) return; if (G.routeT && G.t - G.routeT < 1.2) { if (G.t - G.routeT < .3) return; pts = growRoute(pts, (G.t - G.routeT - .3) / .9); }
+  const bad = pts.some(([x, y], i) => i && (erasedSeen(x, y) || erasedSeen((x + pts[i - 1][0]) / 2, (y + pts[i - 1][1]) / 2)));
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  c.strokeStyle = bad ? `rgba(255,70,70,${.55 + .35 * Math.sin(G.t * 10)})` : 'rgba(74,163,255,.55)'; c.lineWidth = 12 * lw; if (bad) c.setLineDash([22 * lw, 14 * lw]);
+  c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = bad ? 'rgba(255,200,200,.8)' : 'rgba(200,230,255,.85)'; c.lineWidth = 3 * lw; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+  c.restore();
+}
+const newRoute = () => (G.routeT = G.t);
+
+/* ============ FASE 1 · El barrio de Inés ============ */
+function startPhase1() {
+  newGame(1); G.state = 'drive'; G.step = 'p1_addr'; G.helpOn = 1; G.cargo = 'paquete'; LOG.start();
+  setTarget(SPOTS.calle7, T('<b>Fase 1 · Encargo 1:</b> entrega el paquete en <b>Callejón de las Redes, 7</b>'));
+  banner(T('Fase 1 · El barrio de Inés'), T('Entrega el paquete en el Callejón de las Redes, 7'));
+  $('help').innerHTML = TOUCH ? T('👆 Mantén el dedo en la pantalla y arrástralo hacia donde quieras ir') : T('⬆ <b>↑</b> o <b>W</b> para acelerar · <b>← →</b> para girar · <b>↓</b> para frenar'); $('help').style.opacity = 1;
+  $('stuck').innerHTML = TOUCH ? T('¿Atascado? Toca «↺ Recolocar»') : T('¿Atascado? Pulsa <b>R</b> o «↺ Recolocar»');
+  later(.6, () => sub('Álex', T('Último paquete de la noche: Callejón de las Redes, 7.')));
+}
+// Escena del callejón: el coche nunca se para
+function sceneAlley() {
+  G.flags.alley = 1; G.alleyT = G.t; G.gpsTurn = { x: 1300, y: 600 };
+  gps(T('Gira a la derecha'), true, 'turn');
+  erase('callejon', { x: 2200, y: 920 }, .19);
+  G.look = { x: 1520, y: 820, until: G.t + 6 };
+  later(1.0, () => sub('Álex', T('¿Qué…? Se están apagando las farolas del callejón.'), 3));
+  later(2.6, () => { if (!G.flags.recalcing) gps(T('Gira a la derecha'), true, 'bad'); });
+  later(3.2, () => reactNPCs('callejon'));
+  later(3.9, recalcAlley);
+}
+// La dirección del paquete sigue allí, pero la calle no: ¿a quién se lo entregas?
+function recalcAlley() {
+  if (G.flags.recalcing) return; G.flags.recalcing = 1; G.gpsTurn = null; newRoute();
+  // el objetivo antiguo desaparece con el callejón: queda uno solo
+  G.flags.lost = 1; G.lostT = G.t; LOG.mark('lost');
+  setTarget(INES_T, T('Habla con <b>Inés</b> en el taller'));
+  gps(T('Recalculando…'), true, 'calc');
+  later(1.6, () => {
+    G.flags.recalc = 1;
+    gps(T('Dirección no encontrada: Callejón de las Redes, 7'), true, 'bad');
+    sub('Álex', T('La dirección sigue en el paquete… pero la calle ya no existe. Inés conoce a todo el barrio.'), 5.5);
+  });
+}
+function erase(k, from, iv = .28) {
+  const start = from || G.car;
+  const q = LAMPS.filter(l => l.g === k).sort((a, b) => dist(a, start) - dist(b, start));
+  G.er[k] = { t: 0, q, done: false, iv };
+}
+function eraseNow(k) { erase(k); const e = G.er[k]; e.t = 99; e.done = true; e.q.forEach(l => { l.on = 0; l.fade = 0; }); }
+function arrive(spot) {
+  const s = G.step;
+  if (s === 'p1_pick' && spot === SPOTS.almacen) {
+    G.cargo = 'pieza'; AU.deliver();
+    say([[T('Paco · almacén'), T('La pieza de Inés. Date prisa: dicen que a medianoche se borra la ') + GNAME[G.choice] + '.']], startP1Final);
+  } else if (s === 'p1_deliver' && spot === SPOTS.taller) finishP1();
+  else if (s === 'p2_pick' && spot === SPOTS.nave) {
+    G.cargo = T('paquete a tu nombre'); AU.deliver();
+    say([[T('Rosa · Nave 3'), T('Tu paquete, Álex. Remitente: Álex. Fecha de entrega: mañana. No me preguntes.')], [T('Rosa · Nave 3'), T('Va en el último ferry. Corre: van a anunciar una maniobra de grúa en el muelle.')]], startManeuver);
+  }
+}
+function talkInes() {
+  G.talked.ines = (G.talked.ines || 0) + 1;
+  if (G.step === 'p1_addr' && G.flags.lost) {
+    LOG.mark('askedInes');
+    say([[T('Inés'), T('¿Callejón de las Redes, 7? Conozco esa dirección. Lola vivía allí.')],
+         [T('Inés'), T('Ve al Bar El Ancla antes de que cierre. Y luego tráeme una pieza del Almacén del Mercado, ¿vale?')]],
+      () => { G.step = 'p1_lola'; newRoute(); setTarget(BAR_T, T('<b>Encargo 1:</b> lleva el paquete a <b>Lola</b>, en el <b>Bar El Ancla</b>, antes de que cierre')); gps(T('Destino: Bar El Ancla'), true, 'turn'); }, 'ines');
+    return;
+  }
+  LOG.vol('ines');
+  const msg = { p1_addr: T('Hola, Álex. ¿Buscas una dirección? Pregúntame si te pierdes.'), p1_lola: T('Lola está en el Bar El Ancla. Corre, que cierra.'), p1_pick: T('La pieza está en el Almacén del Mercado. Tráemela antes de medianoche.'), p1_port: T('¡Gracias, Álex! Mira el puerto: han abierto la barrera.') }[G.step] || T('Ten cuidado ahí fuera, Álex.');
+  talk([[T('Inés'), msg]]);
+}
+function radioChoice() { say([['Radio', T('Interrumpimos: a medianoche Puerto Bruma borrará otra calle. Elige cuál.')]], askChoice); }
+// Elección con vista previa del acceso que se conserva
+function askChoice() {
+  G.state = 'choice'; G.car.v = 0; G.sel = null; card('erase', true); $('box').style.display = 'block';
+  $('box').querySelector('.who').textContent = T('Radio · 23:52');
+  voice('Radio', T('Elige qué calle se borrará a medianoche.'));
+  $('box').querySelector('.txt').textContent = T('Elige qué calle se borrará a medianoche. Mira en el mapa qué acceso conservas para ir y volver del mercado.');
+  $('box').querySelector('.hint').textContent = T('Sin prisa: el coche está parado.'); drawFace('Radio');
+  const c = $('choices'); c.innerHTML = T('<canvas id="chmap" width="900" height="260"></canvas><div id="keepline">Elige una opción para ver el resultado en el mapa</div>');
+  drawMap($('chmap'), { choice: 1 });
+  [{ k: 'avenida', label: T('Borrar la Avenida del Faro'), sub: T('Conservas la Calle Estrecha entre el mercado y el taller.') },
+   { k: 'estrecha', label: T('Borrar la Calle Estrecha'), sub: T('Conservas la Avenida del Faro entre el mercado y el taller.') }].forEach((o, i) => {
+    const b = document.createElement('button'); b.className = 'btn'; b.dataset.k = o.k; b.innerHTML = (TOUCH ? '' : '<kbd>' + (i + 1) + '</kbd> ') + o.label + '<small>' + o.sub + '</small>';
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); previewChoice(o.k); }); c.appendChild(b);
+  });
+  const ok = document.createElement('button'); ok.className = 'big'; ok.id = 'confirm'; ok.textContent = T('Confirmar'); ok.disabled = true;
+  ok.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (G.sel) confirmChoice(G.sel); }); c.appendChild(ok);
+  AU.radio();
+}
+function previewChoice(k) {
+  G.sel = k; drawMap($('chmap'), { choice: 1, sel: k });
+  $('keepline').innerHTML = T('✕ A medianoche se borra la <b>') + GNAME[k] + T('</b> · ✔ Conservas la <b>') + KEEP[k] + '</b>';
+  document.querySelectorAll('#choices .btn').forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+  const ok = $('confirm'); ok.disabled = false; ok.textContent = T('Confirmar: borrar la ') + GNAME[k] + T(' a medianoche') + (TOUCH ? '' : T(' (Enter)'));
+}
+function confirmChoice(k) {
+  $('box').style.display = 'none'; $('choices').innerHTML = ''; card(null);
+  G.choice = k; CAMP.choice = k; store.set('camp', CAMP); G.state = 'drive'; G.car.v = 0; G.clock = 23 * 60 + 52;
+  G.step = 'p1_pick'; newRoute();
+  setTarget(SPOTS.almacen, T('<b>Fase 1 · Encargo 2:</b> recoge la pieza de Inés en el <b>Almacén del Mercado</b>'));
+  later(.4, () => gps(T('Destino: Almacén del Mercado'), true, 'turn'));
+  later(1.4, () => sub('Álex', T('A medianoche se borra la ') + GNAME[k] + T('. Tengo hasta entonces para llevarle la pieza a Inés.'), 5));
+}
+function startP1Final() {
+  G.step = 'p1_deliver'; newRoute(); G.doomT = G.t; G.clock = 23 * 60 + 58; G.guide = null;
+  banner(T('Reto final'), T('Lleva la pieza a Inés antes de medianoche'));
+  setTarget(SPOTS.taller, T('<b>Reto final:</b> lleva la pieza al <b>Taller de Inés</b>'));
+  gps(T('Ruta más rápida por la ') + GNAME[G.choice], true, 'turn');
+}
+// Medianoche: la ruta del GPS desaparece mientras llevas la pieza
+function midnight() {
+  if (G.er[G.choice]) return; G.midT = G.t; G.clock = 24 * 60; LOG.mark('midnight');
+  erase(G.choice, G.car, .2); later(1.5, () => reactNPCs(G.choice));
+  const r = ERASE[G.choice][0]; G.look = { x: r.x + r.w / 2, y: r.y + r.h / 2, until: G.t + 3 };
+  gps(T('Ruta no disponible'), true, 'bad'); sub('Radio', T('Medianoche. La ') + GNAME[G.choice] + T(' se está borrando.'), 3.5);
+  later(2.8, () => {
+    if (LOG.s) { LOG.s.route = G.patio.open ? 'patio' : 'lights'; LOG.save(); }
+    if (G.patio.open) { G.guide = 'patio'; newRoute(); sub('Álex', T('¡El patio de Lola! Por ahí llego.'), 5); gps(T('Sin señal de ruta. Atajo conocido: Patio del Ancla'), true, 'turn');
+      $('obj').innerHTML = T('<b>Reto final:</b> la ruta se ha borrado · cruza el <b>patio de Lola</b> hasta el taller'); }
+    else { G.guide = 'lights'; G.lightsT = G.t; sub('Álex', (G.patioKnown ? T('El patio está cerrado: la llave la tiene Nico… ') : '') + T('Esas luces azules vienen del muelle. Marcan otro camino.'), 6); gps(T('Sin señal de ruta'), true, 'bad');
+      $('obj').innerHTML = T('<b>Reto final:</b> la ruta se ha borrado · sigue las <b>luces del muelle</b> hasta el taller'); }
+  });
+}
+function finishP1() {
+  G.cargo = null; G.target = null; AU.deliver(); LOG.mark('delivered'); later(4, () => (G.guide = null)); // las luces del muelle se apagan tras la entrega if (LOG.s && !LOG.s.route) { LOG.s.route = 'gps'; LOG.save(); }
+  say([
+    [T('Inés'), T('¡La pieza! Con esto la furgoneta vuelve a arrancar.')],
+    [T('Inés'), G.guide === 'patio' ? T('Has venido por el patio de Lola… hacía años que nadie lo cruzaba.') : G.guide === 'lights' ? T('¿Las luces del muelle? Hacía años que no se encendían para nadie.') : T('Y justo antes de medianoche.')],
+  ], () => {
+    G.tallerLit = G.t; AU.win(); G.shake = .3; G.step = 'p1_port'; G.state = 'cine'; G.car.v = 0;
+    later(1.2, () => { G.pan = { x: 3230, y: 760 }; });
+    later(5.2, () => { G.pan = null; G.state = 'drive'; });
+    if (G.van && G.van.state === 'unload') G.van.state = 'leaving';
+    later(2.6, () => { G.port.open = true; G.port.t = G.t; AU.bell(); LOG.mark('unlock'); });
+    later(2.9, () => banner(T('🔓 Puerto desbloqueado'), T('La barrera de la Calle del Muelle está abierta'), 4));
+    CAMP.unlocked = 2; CAMP.lola = !!G.patio.open; CAMP.nico = G.keys === 'done'; CAMP.p1fails = G.fails; store.set('camp', CAMP); updMenu();
+    setTarget(SPOTS.puerto, T('<b>Fase 1 completada.</b> Cruza la barrera del <b>puerto</b>')); newRoute();
+    later(5.8, () => { AU.radio(); sub(T('Radio · central'), T('Álex, tenemos un paquete a tu nombre. Lo raro es que pone que tú mismo lo entregaste mañana.'), 9);
+      $('obj').innerHTML = T('<b>Nuevo encargo:</b> un <b>paquete a tu nombre</b> te espera en el puerto · cruza la barrera'); });
+  });
+}
+
+/* ============ FASE 2 · El último ferry ============ */
+function enterPhase2() {
+  G.phase = 2; G.step = 'p2_pick'; G.cargo = null; LOG.mark('cross'); if (LOG.s) { LOG.s.crossed = true; LOG.save(); } newRoute(); G.fails2 = 0; G.p2start = performance.now();
+  banner(T('Fase 2 · El último ferry'), T('Un paquete a tu nombre te espera en la Nave 3'));
+  setTarget(SPOTS.nave, T('<b>Fase 2 · Encargo 1:</b> recoge el <b>paquete a tu nombre</b> en la <b>Nave 3</b> · puedes parar en la <b>garita</b>'));
+  later(1.2, () => sub('Álex', T('El puerto. Salva suele estar en la garita de la derecha.')));
+}
+function startPhase2(fromMenu) { // desde el menú o «Repetir fase»: el barrio queda como lo dejaste
+  newGame(2); G.choice = CAMP.choice || 'avenida';
+  eraseNow('callejon'); eraseNow(G.choice); G.flags.alley = G.flags.recalcing = G.flags.recalc = 1;
+  G.patio.open = !!CAMP.lola; G.patio.t = -9; G.patioKnown = true; G.keys = CAMP.nico ? 'done' : null; G.tallerLit = -9; G.port.open = true; G.port.t = -9;
+  G.car.x = 3275; G.car.y = 774; G.car.a = 0; G.cam.x = 3275; G.cam.y = 774; G.state = 'drive';
+  enterPhase2();
+}
+// Reto final en tres momentos: aviso → esperar o servicio → aparcar en la marca
+function startManeuver() {
+  G.step = 'p2_ferry'; newRoute();
+  G.man = { phase: 'aviso', t: 0, closeIn: 5, dur: 10 };
+  banner(T('Reto final'), T('Aviso de maniobra en el muelle principal'));
+  gps(T('Maniobra de grúa: el muelle principal se cierra en 5 segundos'), true, 'bad');
+  sub(T('Radio del puerto'), T('Atención: maniobra de grúa. Se cierra el acceso al muelle principal.'), 5);
+  setTarget(SPOTS.ferry, T('<b>Reto final:</b> lleva el paquete a la <b>marca del ferry</b> · el muelle principal se cierra'));
+  G.look = { x: 3700, y: 760, until: G.t + 4 };
+  if (G.salvaHelp) later(1.6, openService);
+}
+function openService() {
+  if (G.serv.open) return; G.serv.open = true; G.serv.t = G.t; AU.bell(); newRoute();
+  sub(T('Salva · por radio'), T('Álex, te abro el acceso de servicio: franja amarilla y letrero azul.'), 5);
+  gps(T('Ruta nueva por el acceso de servicio'), true, 'turn'); G.look = { x: 3620, y: 820, until: G.t + 3 };
+  $('obj').innerHTML = T('<b>Reto final:</b> espera en el muelle principal o usa el <b>acceso de servicio</b>');
+}
+function deliverFerry() {
+  G.cargo = null; G.target = null; AU.deliver(); G.state = 'cine'; G.car.v = 0; hideAct();
+  G.route2 = G.route2 || (G.flags.usedService ? 'servicio' : G.flags.waited ? 'espera' : 'muelle');
+  say([[T('Marinero del ferry'), T('Paquete a bordo. ¡Soltad amarras!')]], () => {
+    G.state = 'cine'; G.ferryOut = G.t; AU.horn(); G.look = null;
+    later(6.5, finishP2);
+  });
+}
+function finishP2() {
+  G.state = 'end'; AU.stopEngine(); hideAct(); ['gps', 'sub', 'warn', 'help', 'stuck'].forEach(id => ($(id).style.opacity = 0)); side(null);
+  const sum = $('sum'); sum.innerHTML = '';
+  const li = t => { const e = document.createElement('li'); e.innerHTML = t; sum.appendChild(e); };
+  const R = { servicio: T('Entraste por el <b>acceso de servicio</b> que te abrió Salva'), espera: T('Esperaste en el <b>muelle principal</b> a que terminara la maniobra'), muelle: T('Entraste por el <b>muelle principal</b>') };
+  li(T('🛳️ Ruta al ferry: ') + R[G.route2]);
+  const help = [];
+  if (G.salvaHelp) help.push(T('<b>Salva</b> (acceso de servicio)'));
+  help.push(T('<b>Lola</b> (') + (G.patio.open ? T('el patio del mercado') : T('el paquete del callejón')) + ')');
+  if (G.keys === 'done') help.push(T('<b>Nico</b> (la llave del patio)'));
+  help.push(T('<b>Inés</b> (la pieza de la furgoneta)'));
+  li(T('🤝 Te ayudaron: ') + help.join(', '));
+  li(T('🗺️ En el barrio desapareció la <b>') + GNAME[G.choice] + '</b>');
+  li(T('📦 El paquete a tu nombre viaja hacia la otra orilla. Nadie sabe quién lo recogerá ayer.'));
+  if (G.fails2) li(T('↺ Te recolocamos ') + G.fails2 + (G.fails2 > 1 ? T(' veces') : T(' vez')) + T(' en el reto final'));
+  $('endT').textContent = T('El último ferry ha zarpado');
+  $('endS').textContent = T('Al otro lado de la niebla se enciende una luz que no sale en ningún mapa.');
+  drawMap($('mini'), { end: 1 }); const E = $('end'); E.style.display = 'flex'; E.style.pointerEvents = 'none'; setTimeout(() => (E.style.pointerEvents = ''), 800);
+  CAMP.p2done = 1; store.set('camp', CAMP); updMenu();
+}
+
+/* ============ Paradas del barrio y del puerto ============ */
+const STOPS = {
+  ines:  { name: T('Inés'),  place: 'Taller',         x: 2362, y: 985, col: '#ffcf5a', park: { x: 2363, y: 930, w: 74, h: 140 }, phase: 1, talk: () => talkInes() },
+  nico:  { name: 'Nico',  place: T('Quiosco'),        x: 1100, y: 522, col: '#6fbf73', park: AREAS.kioskBay, phase: 1, talk: () => talkNico() },
+  lola:  { name: 'Lola',  place: T('Bar El Ancla'),   x: 1792, y: 522, col: '#e07a5f', park: AREAS.barBay,   phase: 1, talk: () => talkLola() },
+  salva: { name: 'Salva', place: T('Garita del Puerto'), x: 3330, y: 690, col: '#7fb3ff', park: AREAS.garitaBay, phase: 2, talk: () => talkSalva() },
+};
+function nearStop() {
+  const c = G.car; if (Math.abs(c.v) > 30) return null;
+  for (const k in STOPS) { const st = STOPS[k]; if (st.phase !== G.phase) continue; if (inR(c, st.park, 40) || dist(c, st) < 95) return st; }
+  return null;
+}
+function reaction() { return G.choice === 'avenida' ? T('¿Has visto? La avenida se ha apagado entera.') : G.choice === 'estrecha' ? T('Dicen que la Calle Estrecha ya no está.') : null; }
+function talkLola() {
+  G.talked.lola = (G.talked.lola || 0) + 1;
+  if (G.cargo === 'paquete' && G.flags.lost) { lolaPackage(); return; }
+  LOG.vol('lola');
+  if (G.keys === 'have') {
+    G.keys = 'done'; updSide();
+    say([['Lola', T('¡Mi llave! Gracias, Álex.')], ['Lola', T('El patio es tuyo: va de detrás del taller al Almacén del Mercado.')]], openPatio);
+    return;
+  }
+  const L = [];
+  if (reaction()) L.push(['Lola', reaction()]);
+  L.push(['Lola', G.keys === 'todo' ? T('La llave del patio la tiene Nico, en el quiosco, hacia el garaje.') : G.patio.open ? T('El patio está abierto. Úsalo cuando quieras.') : T('Estoy cerrando, Álex. ¿Necesitas algo?')]);
+  const opts = [];
+  if (!G.keys && G.patioKnown) opts.push({ label: T('Te traigo la llave del patio'), fn: () => { G.keys = 'todo'; updSide(); bubble(STOPS.lola.x, STOPS.lola.y - 44, T('La tiene Nico, en el quiosco.'), 3.5); } });
+  opts.push({ label: T('¿Qué sabes del callejón?'), fn: () => lolaAlley(3 - L.length) });
+  opts.push({ label: T('Hasta luego'), fn: () => bubble(STOPS.lola.x, STOPS.lola.y - 44, T('Ten cuidado ahí fuera, Álex.'), 3) });
+  talk(L, opts);
+}
+// Lola reconoce el paquete y enseña un paso que el mapa daba por perdido
+function lolaPackage() {
+  G.cargo = null; G.patioKnown = true; AU.deliver(); newRoute(); LOG.mark('package'); G.look = { x: 2750, y: 1000, until: G.t + 4 };
+  if (G.keys === 'have') {
+    G.keys = 'done'; updSide();
+    say([['Lola', T('¿Un paquete para el 7 del callejón? Es la letra de mi madre… Gracias, Álex.')],
+         ['Lola', T('Y traes la llave del patio. El callejón ya no está, pero su patio sí: va de detrás del taller al mercado. Es tuyo.')]], () => { openPatio(); later(2.5, radioChoice); });
+    return;
+  }
+  talk([['Lola', T('¿Un paquete para el 7 del callejón? Es la letra de mi madre… Gracias, Álex.')],
+        ['Lola', T('El callejón ya no está, pero su patio sí: va de detrás del taller al mercado. Te lo marco. La llave se la llevó Nico.')]],
+    [{ label: T('Te traigo la llave del patio'), fn: () => { G.keys = 'todo'; updSide(); say([['Lola', T('Nico está en el quiosco, hacia el garaje. Tráemela y el patio es tuyo.')]], radioChoice); } },
+     { label: T('Ahora no'), fn: radioChoice }]);
+  later(.2, () => gps(T('Paso marcado en el mapa: Patio del Ancla'), false, 'turn'));
+}
+function openPatio() { G.patio.open = true; G.patio.t = G.t; AU.bell(); newRoute(); G.look = { x: 3040, y: 1000, until: G.t + 3 }; gps(T('Patio del Ancla abierto: atajo marcado en el mapa'), true, 'turn'); sub('Álex', T('El patio va del taller al mercado. Eso me ahorra media vuelta.'), 4);
+  if (G.step === 'p1_deliver' || G.step === 'p1_pick') $('obj').innerHTML += T(' · el <b>patio</b> está abierto'); }
+function lolaAlley(room) {
+  showPhoto();
+  const L = room >= 2 ? [['Lola', T('Así era el barrio en el 61. Ese callejón ya se borró una vez, cuando yo era niña.')], ['Lola', T('Cuando una calle se apaga, nunca vuelve. Fíjate bien en la que eliges.')]] : room === 1 ? [['Lola', T('Así era el barrio en el 61. Ese callejón ya se borró una vez.')]] : [];
+  if (L.length) say(L); else { sub('Lola', T('Mira esta foto vieja del barrio.'), 3.5); later(3.5, hidePhoto); }
+}
+function talkNico() {
+  G.talked.nico = (G.talked.nico || 0) + 1;
+  LOG.vol('nico');
+  if (G.keys === 'todo') { G.keys = 'have'; updSide(); say([['Nico', T('¿La llave del patio de Lola? ¡Estaba en mi bolsillo! Llévasela tú, que yo cierro.')]], () => sub('Álex', T('Llave recogida. Al Bar El Ancla.'), 3)); return; }
+  if (G.keys === 'have') { talk([['Nico', T('Lola está en el Bar El Ancla, un poco más adelante.')]]); return; }
+  if (G.keys === 'done') { talk([['Nico', T('¡Lola ya tiene su llave! Gracias, Álex.')]]); return; }
+  const L = [['Nico', reaction() || T('Recogiendo el puesto, Álex. Dicen que esta noche se borra otra calle.')], ['Nico', T('Por cierto, tengo la llave del patio de Lola. Me la llevé sin querer.')]];
+  talk(L, [{ label: T('Llevársela a Lola'), fn: () => { G.keys = 'have'; updSide(); bubble(STOPS.nico.x, STOPS.nico.y - 44, T('Está en el Bar El Ancla.'), 3); } },
+           { label: T('Ahora no'), fn: () => bubble(STOPS.nico.x, STOPS.nico.y - 44, T('Vale, se la guardo.'), 3) }]);
+}
+function talkSalva() {
+  G.talked.salva = (G.talked.salva || 0) + 1; LOG.vol('salva');
+  if (G.salvaHelp) { talk([['Salva', G.serv.open ? T('¡Ya lo tienes abierto! Franja amarilla, letrero azul. Corre.') : T('Recuerda: franja amarilla y letrero azul. Te lo abro cuando anuncien la maniobra.')]], null, null); return; }
+  const during = G.man && G.man.phase !== 'open';
+  talk([['Salva', during ? T('¡Maniobra en el muelle! Están cerrando el acceso principal.') : T('¿El último ferry? Si la grúa entra en maniobra, cierran el muelle principal.')]],
+    [{ label: T('¿Hay otro camino?'), fn: salvaHint }, { label: T('Gracias, Salva'), fn: () => bubble(STOPS.salva.x, STOPS.salva.y - 44, T('Buen viaje, Álex.'), 3) }], 'salva');
+}
+function salvaHint() {
+  G.salvaHelp = true; G.flags.servHint = 1;
+  const during = G.man && G.man.phase !== 'open';
+  say([['Salva', T('El acceso de servicio: la verja con franja amarilla y letrero azul, a la derecha, justo antes del muelle.')],
+       ['Salva', during ? T('Te lo abro ahora mismo.') : T('Cuando anuncien la maniobra te lo abro desde aquí. Si no, espera en la marca naranja.')]],
+    () => { if (during) openService(); else gps(T('Acceso de servicio marcado en el mapa'), true, 'turn'); });
+}
+function updSide() {
+  if (G.keys === 'todo') side(T('🔑 <b>Encargo opcional:</b> recoge la llave del patio en el <b>quiosco de Nico</b>'));
+  else if (G.keys === 'have') side(T('🔑 <b>Encargo opcional:</b> lleva la llave del patio al <b>Bar El Ancla</b>'));
+  else if (G.keys === 'done') { side(T('✔ <b>Encargo de Lola completado:</b> el patio está abierto')); later(5, () => side(null)); }
+  else side(null);
+}
+function reactNPCs(kind) {
+  const R = { lola: { callejon: T('Otra vez el callejón…'), avenida: T('¿Se ha apagado la avenida?'), estrecha: T('¿Qué se ha borrado ahora?') }, nico: { callejon: T('¿Has visto eso?'), avenida: T('¡Las farolas se apagan!'), estrecha: T('¿Has oído eso?') } };
+  for (const k in R) if (STOPS[k] && R[k][kind]) bubble(STOPS[k].x, STOPS[k].y - 44, R[k][kind], 9);
+}
+let photoMade = false;
+function showPhoto() { if (!photoMade) { makePhoto(); photoMade = true; } $('photo').classList.add('on'); }
+function hidePhoto() { $('photo').classList.remove('on'); }
+function makePhoto() {
+  const cv3 = $('photocv'), c = cv3.getContext('2d'), X0 = 1150, Y0 = 380, SW = 2100, SH = 1050, k = cv3.width / SW;
+  c.fillStyle = '#2a2724'; c.fillRect(0, 0, cv3.width, cv3.height);
+  c.drawImage(ROADLAYER, X0, Y0, SW, SH, 0, 0, cv3.width, cv3.height);
+  for (const b of BUILD) { const x = (b.x - X0) * k, y = (b.y - Y0) * k; if (x > cv3.width || y > cv3.height || x + b.w * k < 0 || y + b.h * k < 0) continue; c.fillStyle = '#4a4540'; c.fillRect(x, y, b.w * k, b.h * k); c.strokeStyle = '#000'; c.strokeRect(x, y, b.w * k, b.h * k); }
+  const im = c.getImageData(0, 0, cv3.width, cv3.height), d = im.data; let sd = 3;
+  for (let i = 0; i < d.length; i += 4) { const g = .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2], n = ((sd = (sd * 16807) % 2147483647) / 2147483647 - .5) * 38, px = (i / 4) % cv3.width, py = (i / 4 / cv3.width) | 0, vx = px / cv3.width - .5, vy = py / cv3.height - .5, v = 1 - (vx * vx + vy * vy) * 1.4;
+    d[i] = clamp((g * 1.07 + 40 + n) * v, 0, 255); d[i + 1] = clamp((g * .9 + 26 + n) * v, 0, 255); d[i + 2] = clamp((g * .68 + 8 + n) * v, 0, 255); }
+  c.putImageData(im, 0, 0);
+  c.strokeStyle = '#1d3a8a'; c.fillStyle = '#1d3a8a'; c.lineWidth = 2.5; c.font = 'italic 700 15px Georgia, serif';
+  c.beginPath(); c.ellipse((1750 - X0) * k, (920 - Y0) * k, 140, 22, 0, 0, 7); c.stroke(); c.fillText(T('el callejón'), (1600 - X0) * k, (1010 - Y0) * k);
+  c.beginPath(); c.ellipse((2750 - X0) * k, (1000 - Y0) * k, 120, 18, 0, 0, 7); c.stroke(); c.fillText(T('patio de la familia'), (2600 - X0) * k, (1080 - Y0) * k);
+}
+
+/* ============ Mapa (HUD, elección y final) ============ */
+const BX = 230, BY = 330, BW = 4150, BH = 960;
+function drawMap(cv2, o = {}) {
+  const c = cv2.getContext('2d'), s = Math.min(cv2.width / BW, cv2.height / BH), ox = (cv2.width - BW * s) / 2, oy = (cv2.height - BH * s) / 2;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv2.width, cv2.height); c.fillStyle = '#0a0d18'; c.fillRect(0, 0, cv2.width, cv2.height);
+  c.setTransform(s, 0, 0, s, ox - BX * s, oy - BY * s);
+  c.fillStyle = '#071322'; c.fillRect(BX, SEA, BW, 400); c.fillRect(3640, 1180, 900, 200);
+  for (const b of BUILD) { c.fillStyle = '#161a28'; c.fillRect(b.x, b.y, b.w, b.h); }
+  const lw = 1 / s, font = px => `bold ${px * lw}px system-ui`;
+  const locked = G && !G.port.open;
+  for (const k in AREAS) { const a = AREAS[k]; c.fillStyle = k === 'wharf' ? (locked && !o.choice ? '#262a38' : '#4a4f63') : '#3a3f55'; c.fillRect(a.x, a.y, a.w, a.h); }
+  for (const k in SEG) { const r = segRect(SEG[k]), g = SEG[k].g;
+    let col = '#c9b77a';
+    if (k === 'patio') col = G && G.patio.open ? '#50dc78' : G && G.patioKnown ? '#2f7a4a' : '#5a5560';
+    if (['muelle', 'nave', 'servicio1', 'servicio2'].includes(k) && locked && !o.choice) col = '#4a4650';
+    if (o.choice && (g === 'avenida' || g === 'estrecha')) col = !o.sel ? '#ffcf5a' : g === o.sel ? '#ff4a4a' : '#50dc78';
+    c.fillStyle = col; c.fillRect(r.x, r.y, r.w, r.h); }
+  if (G) for (const g in G.er) for (const r of ERASE[g]) {
+    const blink = o.hud && G.warnG === g && Math.sin(G.t * 10) > 0; c.globalAlpha = clamp((G.er[g].t - .4) / 2.4, 0, 1);
+    c.fillStyle = '#05060a'; c.fillRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12);
+    c.strokeStyle = blink ? '#fff' : '#d23b3b'; c.lineWidth = 3 * lw; c.setLineDash([9 * lw, 6 * lw]); c.strokeRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12); c.setLineDash([]);
+    c.beginPath(); const mx = r.x + r.w / 2, my = r.y + r.h / 2, z = 7 * lw; c.moveTo(mx - z, my - z); c.lineTo(mx + z, my + z); c.moveTo(mx + z, my - z); c.lineTo(mx - z, my + z); c.stroke(); c.globalAlpha = 1;
+  }
+  const pin = (p, t, colr, r = 5) => { c.fillStyle = colr; c.beginPath(); c.arc(p.x, p.y, r * lw, 0, 7); c.fill(); if (t) { c.fillStyle = '#fff'; c.font = font(11); c.textAlign = 'center'; c.fillText(t, p.x, p.y - 9 * lw); } };
+  // barreras
+  const gateIcon = (g, open, col) => { c.fillStyle = open ? '#3ddc6a' : col; c.fillRect(g.x - 6, g.y - 6, Math.max(g.w, 14) + 12, Math.max(g.h, 14) + 12); };
+  if (!o.choice) { gateIcon(PORT_GATE, G.port.open, '#ff3030'); if (G.phase === 2 || G.flags.servHint) gateIcon(SERV_GATE, G.serv.open, '#4aa3ff'); if (G.man) gateIcon(MAIN_GATE, G.man.phase === 'open', '#ff9a1a'); if (!G.patio.open) gateIcon(PATIO_GATE, false, '#8a8a8a'); }
+  if (o.choice) {
+    pin(SPOTS.taller, T('Taller'), '#ffcf5a'); pin(SPOTS.almacen, T('Almacén'), '#7fb3ff'); pin(G.car, T('Tú'), '#ff5050', 6);
+    c.font = font(15); c.textAlign = 'center';
+    const lab = (g, x, y) => { c.fillStyle = !o.sel ? '#ffcf5a' : g === o.sel ? '#ff6a6a' : '#7dffa0'; c.fillText((o.sel ? (g === o.sel ? '✕ ' : '✔ ') : '') + GNAME[g], x, y); };
+    lab('avenida', 2750, 600 - 16 * lw); lab('estrecha', 2750, 1200 + 26 * lw);
+    if (G.patio.open) { c.fillStyle = '#7dffa0'; c.font = font(11); c.fillText(T('patio abierto'), 2750, 1000 - 10 * lw); }
+  }
+  if (o.end) { pin(SPOTS.taller, T('Inés'), '#ffcf5a', 6); pin(SPOTS.ferry, 'Ferry', '#7fb3ff', 6);
+    const rp = G.route2 === 'servicio' ? [[3470, 760], [3620, 760], [3620, 1100], [3800, 1100], [4000, 1128]] : [[3470, 760], [3800, 760], [4000, 760], [4000, 1128]];
+    c.strokeStyle = '#4aa3ff'; c.lineWidth = 6 * lw; c.beginPath(); rp.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }
+  if (o.hud && G) {
+    if (G.van && G.van.state !== 'gone') { c.fillStyle = '#f08a24'; c.fillRect(G.van.x, G.van.y - 10, G.van.w, G.van.h + 20); }
+    if (G.man && G.man.phase === 'closed') { c.fillStyle = 'rgba(255,60,60,.5)'; c.fillRect(CRANE_ZONE.x, CRANE_ZONE.y, CRANE_ZONE.w, CRANE_ZONE.h); }
+    for (const k in STOPS) { const st = STOPS[k]; if (st.phase !== G.phase) continue; c.fillStyle = st.col; c.beginPath(); c.arc(st.x, st.y, 8 * lw, 0, 7); c.fill(); c.fillStyle = '#000'; c.font = font(9); c.textAlign = 'center'; c.fillText(st.name[0], st.x, st.y + 3 * lw); }
+    const sideT = G.keys === 'todo' ? STOPS.nico : G.keys === 'have' ? STOPS.lola : null;
+    if (sideT) { c.strokeStyle = `rgba(80,220,120,${.6 + .4 * Math.sin(G.t * 6)})`; c.lineWidth = 3 * lw; c.beginPath(); c.arc(sideT.x, sideT.y, 18 * lw, 0, 7); c.stroke(); }
+    if (G.guide === 'lights') { const P = GUIDE[G.choice]; c.fillStyle = `rgba(90,184,255,${.6 + .4 * Math.sin(G.t * 6)})`; for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1], [x1, y1] = P[i], L = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d < L; d += 70) { c.beginPath(); c.arc(x0 + (x1 - x0) * d / L, y0 + (y1 - y0) * d / L, 9 * lw, 0, 7); c.fill(); } } }
+    if (G.step === 'p1_addr' && G.flags.lost) { const r = 26 + 6 * Math.sin(G.t * 6); c.strokeStyle = '#ffcf5a'; c.lineWidth = 4 * lw; c.beginPath(); c.arc(2400, 1000, r * lw, 0, 7); c.stroke(); c.fillStyle = '#ffcf5a'; c.font = font(12); c.textAlign = 'center'; c.fillText(T('Inés'), 2400, 1000 - (r + 6) * lw); }
+    if (G.patioKnown && !G.patio.open) { c.fillStyle = '#7dffa0'; c.font = font(10); c.textAlign = 'center'; c.fillText(T('patio (cerrado)'), 2750, 1000 - 9 * lw); }
+    drawRoute(c, route(), lw * 1.5);
+    if (G.target) pin(G.target, '', `rgba(255,207,90,${.6 + .4 * Math.sin(G.t * 6)})`, 9);
+    const car = G.car; c.save(); c.translate(car.x, car.y); c.rotate(car.a); c.fillStyle = '#ff4040'; c.beginPath(); c.moveTo(16 * lw, 0); c.lineTo(-9 * lw, -8 * lw); c.lineTo(-9 * lw, 8 * lw); c.fill(); c.restore();
+  }
+}
+
+/* ============ Controles ============ */
+addEventListener('keydown', e => { keys[e.code] = 1; AU.init();
+  if (e.code === 'Space') { e.preventDefault(); if (G && G.state === 'talk') showLine(); else honk(); }
+  if (e.code === 'KeyE') doAct();
+  if (e.code === 'Enter') { if (G && G.state === 'choice' && G.sel) confirmChoice(G.sel); else doAct(); }
+  if (e.code === 'KeyR') recover();
+  const n = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
+  if (n !== undefined && G && G.state === 'opts') pickOpt(n);
+  if (n !== undefined && n < 2 && G && G.state === 'choice') previewChoice(['avenida', 'estrecha'][n]); });
+addEventListener('keyup', e => { keys[e.code] = 0; });
+const stick = { on: false, x: 0, y: 0, dx: 0, dy: 0, id: null };
+const cv = $('c');
+cv.addEventListener('pointerdown', e => { AU.init(); if (!G || G.state !== 'drive') return; stick.on = true; stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY; stick.dx = stick.dy = 0;
+  const s = $('stick'); s.style.display = 'block'; s.style.left = (e.clientX - 60) + 'px'; s.style.top = (e.clientY - 60) + 'px'; });
+addEventListener('pointermove', e => { if (!stick.on || e.pointerId !== stick.id) return; let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), k = m > 50 ? 50 / m : 1; stick.dx = dx * k / 50; stick.dy = dy * k / 50;
+  $('stick').firstChild.style.transform = `translate(${dx * k}px,${dy * k}px)`; });
+addEventListener('pointerup', e => { if (e.pointerId !== stick.id) return; stick.on = false; stick.dx = stick.dy = 0; $('stick').style.display = 'none'; $('stick').firstChild.style.transform = ''; });
+$('honk').addEventListener('pointerdown', e => { e.stopPropagation(); AU.init(); honk(); });
+$('act').addEventListener('pointerdown', e => { e.stopPropagation(); doAct(); });
+$('rec').addEventListener('pointerdown', e => { e.stopPropagation(); recover(); });
+function honk() { if (!G || G.state !== 'drive' || G.honkT > 0) return; G.honkT = .6; AU.honk(); if (G.van && dist(G.van, G.car) < 300 && G.van.state === 'unload') bubble(G.van.x + 40, G.van.y - 60, T('¡Ya va, ya va!'), 2.5); }
+let actFn = null;
+function showAct(label, fn) { actFn = fn; const b = $('act'); if (b.dataset.l !== label) { b.innerHTML = label + (TOUCH || /^E · /.test(label) ? '' : T(' <small>(E)</small>')); b.dataset.l = label; } b.style.display = 'block'; }
+function hideAct() { actFn = null; $('act').style.display = 'none'; $('act').dataset.l = ''; }
+function doAct() { if (G && G.state === 'drive' && actFn) { const f = actFn; hideAct(); f(); } }
+function recover() {
+  if (!G || G.state !== 'drive') return;
+  let best = null, bd = 1e9;
+  for (const p of SAFE) { if (!onRoad(p.x, p.y, 10)) continue; if (G.van && G.van.state !== 'gone' && dist(p, G.van) < 160) continue; const d = dist(p, G.car); if (d > 30 && d < bd) { bd = d; best = p; } }
+  if (!best) return;
+  placeAt(best); G.stuckT = 0; if (LOG.s) { LOG.s.recovers++; LOG.save(); } $('stuck').style.opacity = 0; sub('Radio', T('Coche recolocado en un punto seguro. Llevas lo mismo y tus decisiones siguen en pie.'), 3);
+}
+function placeAt(p) {
+  G.car.x = p.x; G.car.y = p.y; G.car.v = 0;
+  if (G.target) { const tx = G.target.x - p.x, ty = G.target.y - p.y; G.car.a = Math.abs(Math.cos(p.a)) > .5 ? (tx >= 0 ? 0 : Math.PI) : (ty >= 0 ? Math.PI / 2 : -Math.PI / 2); } else G.car.a = p.a;
+}
+// Fallo en un reto final: recupera cerca del tramo, sin perder la carga ni las decisiones
+function fail(msg, cp) {
+  if (G.state !== 'drive') return; G.state = 'fail'; G.car.v = 0; G.fails++; if (LOG.s) { LOG.s.fails++; LOG.save(); } if (G.phase === 2) G.fails2 = (G.fails2 || 0) + 1; G.shake = .5;
+  const e = $('fail'); e.innerHTML = '<b>' + msg + T('</b><small>Te recolocamos cerca. Conservas ') + (G.cargo ? (G.cargo === 'pieza' ? T('la pieza') : (LANG === 'en' ? 'the ' : 'el ') + T(G.cargo)) : T('todo')) + T(' y tus decisiones.</small>'); e.classList.add('on');
+  later(1.6, () => { e.classList.remove('on'); placeAt(cp); G.state = 'drive'; G.fogT = 0; });
+}
+
+/* ============ Colisión ============ */
+function obstacle(x, y) {
+  const p = { x, y };
+  if (G.van && G.van.state !== 'gone' && inR(p, G.van, 28)) return true;
+  if (!G.patio.open && inR(p, PATIO_GATE, 20)) return true;
+  if (!G.port.open && inR(p, PORT_GATE, 30)) return true;
+  if (!G.serv.open && inR(p, SERV_GATE, 30)) return true;
+  if (G.man && G.man.phase === 'closed' && inR(p, MAIN_GATE, 30)) return true;
+  return false;
+}
+function eraseP(g) { const e = G.er[g]; return e ? clamp((e.t - .6) / (e.q.length * e.iv + 1.2), 0, 1) : 0; }
+function erasedSeen(x, y) { const g = erasedAt(x, y); return g && eraseP(g) > .45 ? g : null; }
+function erasedAt(x, y) { for (const g in G.er) for (const r of ERASE[g]) if (inR({ x, y }, r)) return g; return null; }
+function onRoad(x, y, m = 0) {
+  const p = { x, y };
+  if (erasedAt(x, y) || obstacle(x, y)) return false;
+  for (const k in AREAS) if (inR(p, AREAS[k], -m)) return true;
+  for (const k in SEG) if (inR(p, segRect(SEG[k]), -m)) return true;
+  return false;
+}
+
+/* ============ Bucle ============ */
+const ctx = cv.getContext('2d'); const shade = document.createElement('canvas'), sh = shade.getContext('2d');
+let DPR = 1, VW = 0, VH = 0, Z = 1;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; shade.width = cv.width; shade.height = cv.height; Z = Math.max(.55, Math.min(1.1, Math.min(VW / 900, VH / 620))); }
+addEventListener('resize', resize); resize();
+
+function update(dt) {
+  if (!G) return;
+  G.t += dt; G.honkT = Math.max(0, G.honkT - dt); G.shake = Math.max(0, G.shake - dt);
+  for (let i = G.timers.length - 1; i >= 0; i--) if (G.t >= G.timers[i].at) { const f = G.timers[i].fn; G.timers.splice(i, 1); f(); }
+  if (G.state !== 'end' && G.state !== 'intro') G.clock = Math.min(G.clock + dt * (G.state === 'choice' ? 0 : .35), 24 * 60 + 40);
+  const car = G.car; let acc = 0, steer = 0, moved = 0;
+  if (G.state === 'drive') {
+    if (keys.ArrowUp || keys.KeyW) acc = 1; if (keys.ArrowDown || keys.KeyS) acc = -0.7;
+    if (keys.ArrowLeft || keys.KeyA) steer = -1; if (keys.ArrowRight || keys.KeyD) steer = 1;
+    if (stick.on && Math.hypot(stick.dx, stick.dy) > .2) {
+      const want = Math.atan2(stick.dy, stick.dx); let d = want - car.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      steer = clamp(d * 2.5, -1, 1); acc = Math.min(1, Math.hypot(stick.dx, stick.dy)) * (Math.abs(d) > 2.4 ? .2 : 1);
+    }
+    car.v += acc * 340 * dt; car.v *= Math.pow(acc ? .55 : .25, dt); car.v = clamp(car.v, -140, 300);
+    const tf = Math.max(Math.min(1, Math.abs(car.v) / 60), acc ? .7 : 0) * (car.v < -5 || acc < 0 ? -1 : 1); car.a += steer * dt * 4 * tf;
+    if (Math.abs(steer) > .5 && Math.abs(car.v) > 170) car.v *= Math.pow(.3, dt);
+    let nx = car.x + Math.cos(car.a) * car.v * dt, ny = car.y + Math.sin(car.a) * car.v * dt;
+    for (const p of G.peds) if (dist(p, { x: nx, y: ny }) < 32) { nx = car.x; ny = car.y; car.v *= .3; }
+    const px0 = car.x, py0 = car.y;
+    if (onRoad(nx, ny, 8)) { car.x = nx; car.y = ny; }
+    else if (onRoad(nx, car.y, 8)) { car.x = nx; car.v *= Math.pow(.6, dt); }
+    else if (onRoad(car.x, ny, 8)) { car.y = ny; car.v *= Math.pow(.6, dt); }
+    else car.v *= .5;
+    // encajado contra un borde (apenas avanza aunque aceleres): se desliza hacia la calzada libre en la dirección más parecida a la de la marcha
+    if (acc > 0 && Math.hypot(car.x - px0, car.y - py0) < Math.max(1, Math.abs(car.v) * dt * .3)) { let best = null, bd = 1.6;
+      for (let k = 0; k < 16; k++) { const an = k * Math.PI / 8, tx = car.x + Math.cos(an) * 5, ty = car.y + Math.sin(an) * 5; if (!onRoad(tx, ty, 8)) continue; let d = an - car.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < bd) { bd = Math.abs(d); best = [tx, ty]; } }
+      if (best) { car.x = best[0]; car.y = best[1]; } }
+    moved = Math.hypot(car.x - px0, car.y - py0); const want = Math.abs(car.v) * dt; if (want > 1 && moved < want * .3) car.v *= Math.pow(.02, dt);
+    const inArea = Object.values(AREAS).some(a => inR(car, a));
+    const here = Object.keys(SEG).filter(k => inR(car, segRect(SEG[k])));
+    if (!inArea && here.length === 1 && Math.abs(steer) < .35 && Math.abs(car.v) > 15) {
+      const s = SEG[here[0]], hz = s.y1 === s.y2, base = hz ? 0 : Math.PI / 2; let bd = 9;
+      for (const t of [base, base + Math.PI]) { let d = t - car.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < Math.abs(bd)) bd = d; }
+      if (Math.abs(bd) < 1.1) car.a += bd * Math.min(1, dt * 4);
+      const off = s.w > 60 ? 14 : 0, lane = hz ? s.y1 + (Math.cos(car.a) * Math.sign(car.v) > 0 ? off : -off) : s.x1 + (Math.sin(car.a) * Math.sign(car.v) > 0 ? -off : off);
+      if (hz) car.y += (lane - car.y) * Math.min(1, dt * 1.5); else car.x += (lane - car.x) * Math.min(1, dt * 1.5);
+    }
+    if (!onRoad(car.x, car.y)) recoverNear();
+    AU.engine(car.v);
+    if ((acc || steer) && moved < 20 * dt) G.stuckT += dt; else G.stuckT = Math.max(0, G.stuckT - dt * 2);
+    const sceneOn = G.alleyT && G.t - G.alleyT < 8;
+    $('stuck').style.opacity = G.stuckT > 2.5 && !sceneOn && !G.warnG ? 1 : 0;
+    if (G.helpOn && dist(car, SPOTS.garaje) > 260) { G.helpOn = 0; $('help').style.opacity = 0; }
+    logic(dt, acc, moved);
+  } else { AU.engine(0); G.stuckT = 0; $('stuck').style.opacity = 0; hideAct(); }
+  for (const g in G.er) { const e = G.er[g]; e.t += dt; const idx = Math.floor((e.t - .3) / e.iv);
+    e.q.forEach((l, i) => { if (i <= idx && l.on) { l.on = 0; AU.clunk(); } });
+    if (!e.done && e.t > .3 + e.q.length * e.iv + 1.6) { e.done = true; AU.hum(); G.shake = .5; } }
+  LAMPS.forEach(l => { l.fade += ((l.on ? 1 : 0) - l.fade) * Math.min(1, dt * 8); });
+  for (const p of G.peds) p.x += p.v * dt;
+  G.peds = G.peds.filter(p => p.x < p.xEnd);
+  if (G.van) { const v = G.van; v.t += dt; if (v.state === 'leaving') { v.y -= (v.y > 900 ? 40 : -40) * dt * 0 + 0; v.x += 90 * dt; v.alpha = Math.max(0, v.alpha - dt * .8); if (v.alpha <= 0) v.state = 'gone'; } }
+  // maniobra del puerto (fase 2)
+  if (G.man) { const m = G.man; m.t += dt;
+    if (m.phase === 'aviso' && m.t > m.closeIn) { m.phase = 'closed'; m.t = 0; AU.clunk(); G.look = { x: 3800, y: 760, until: G.t + 2 };
+      if (inR(car, CRANE_ZONE)) later(.05, () => fail(T('¡Cuidado con la grúa!'), { x: 3540, y: 760, a: 0 }));
+      if (!G.serv.open) { gps(T('Muelle cerrado: espera en la marca naranja (10 s)'), true, 'bad'); $('obj').innerHTML = T('<b>Reto final:</b> espera en la marca naranja a que reabran el muelle') + (G.flags.servHint ? T(' o pide a Salva el acceso de servicio') : ''); } }
+    else if (m.phase === 'closed') { if (G.state === 'drive' && inR(car, WAIT_BOX, 10)) G.flags.waited = 1;
+      if (m.t > m.dur) { m.phase = 'open'; AU.bell(); newRoute(); gps(T('Muelle principal abierto de nuevo'), true, 'turn'); setTarget(SPOTS.ferry, T('<b>Reto final:</b> aparca sobre la <b>marca del ferry</b> y confirma la entrega')); } }
+    if (m.phase === 'closed' && G.state === 'drive' && inR(car, CRANE_ZONE)) fail(T('¡Cuidado con la grúa!'), { x: 3540, y: 760, a: 0 });
+  }
+  // el ferry zarpa
+  if (G.ferryOut !== null && G.ferryOut !== undefined) { const k = G.t - G.ferryOut; G.ferryX = Math.max(0, (k - .8)) ** 1.6 * 38; G.cam.x += (4060 + G.ferryX * .7 - G.cam.x) * Math.min(1, dt * 1.5); G.cam.y += (1250 - G.cam.y) * Math.min(1, dt * 1.5); }
+  G.bubbles = G.bubbles.filter(b => b.until > G.t);
+  if (G.pan) { G.cam.x += (G.pan.x - G.cam.x) * Math.min(1, dt * 2.2); G.cam.y += (G.pan.y - G.cam.y) * Math.min(1, dt * 2.2); }
+  else if (G.ferryOut === null || G.ferryOut === undefined) {
+    const f = car; let tx = f.x, ty = f.y;
+    const lead = clamp(car.v, -140, 300) * .75; G.lead = (G.lead || 0) + (lead - (G.lead || 0)) * Math.min(1, dt * 2); tx += Math.cos(car.a) * G.lead; ty += Math.sin(car.a) * G.lead * .7;
+    if (G.look && G.t < G.look.until) { const lx = clamp(G.look.x - f.x, -380, 380), ly = clamp(G.look.y - f.y, -240, 240); tx += lx * .6; ty += ly * .6; }
+    G.cam.x += (tx - G.cam.x) * Math.min(1, dt * 3.5); G.cam.y += (ty - G.cam.y) * Math.min(1, dt * 3.5);
+  }
+  { const d = $('gpsd'); if (d) d.textContent = G.gpsTurn && G.gpsDist && G.state === 'drive' ? ' · ' + Math.max(0, Math.round((dist(G.gpsTurn, car) - 30) / 100) * 10) + ' m' : ''; }
+  const mm = Math.floor(G.clock) % (24 * 60); $('clock').textContent = String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
+  $('honk').style.display = G.state === 'drive' && matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
+  $('rec').style.display = G.state === 'drive' ? 'block' : 'none';
+  $('hudmap').style.display = G.state === 'end' || G.state === 'intro' ? 'none' : 'block'; if (G.state !== 'end' && G.state !== 'intro') drawMap($('hudmap'), { hud: 1 });
+}
+function recoverNear() { let best = null, bd = 1e9; for (const p of SAFE) { if (!onRoad(p.x, p.y, 10)) continue; const d = dist(p, G.car); if (d < bd) { bd = d; best = p; } } if (best) { G.car.x = best.x; G.car.y = best.y; G.car.v = 0; } }
+function nearestSafeFrom(p, minD = 0) { let best = null, bd = 1e9; for (const q of SAFE) { if (!onRoad(q.x, q.y, 10)) continue; if (G.van && G.van.state !== 'gone' && dist(q, G.van) < 150) continue; const d = dist(q, p); if (d >= minD && d < bd) { bd = d; best = q; } } return best; }
+
+function logic(dt, acc, moved) {
+  const car = G.car, s = G.step; let act = null;
+  if (G.target && dist(G.target, car) < 190 && Math.abs(car.v) > 140) car.v *= Math.pow(.12, dt);
+  if (G.target && !G.target.confirm && dist(G.target, car) < 62) { car.v = 0; const t = G.target; G.target = null; arrive(t); if (G.state !== 'drive') return; }
+  // Fase 1 — escena del callejón
+  if (s === 'p1_addr' && !G.flags.pre && car.x > 540) { G.flags.pre = 1; G.gpsTurn = { x: 1300, y: 600 }; gps(T('Prepárate para girar a la derecha'), true, 'turn'); }
+  if (s === 'p1_addr' && !G.flags.alley && car.x > 860 && Math.abs(car.y - 600) < 60) sceneAlley();
+  if (s === 'p1_addr' && G.flags.alley && !G.flags.recalcing && car.x > 1460) recalcAlley();
+  if (s === 'p1_deliver' && !G.er[G.choice]) { const r = ERASE[G.choice][0], dx = Math.max(r.x - car.x, 0, car.x - r.x - r.w), dy = Math.max(r.y - car.y, 0, car.y - r.y - r.h); if (dist(car, SPOTS.almacen) > 110 && (Math.hypot(dx, dy) < 230 || G.t - G.doomT > 9)) midnight(); }
+  if (false && G.flags.recalc && !G.gpsSaid.c2 && car.x > 2100 && car.x < 2380 && Math.abs(car.y - 600) < 60) { G.gpsSaid.c2 = 1; gps(T('Gira a la derecha'), true, 'turn'); G.gpsTurn = { x: 2400, y: 600 }; }
+  if (false && G.flags.recalc && !G.gpsSaid.dest && Math.abs(car.x - 2400) < 45 && car.y > 660) { G.gpsSaid.dest = 1; G.gpsTurn = SPOTS.taller; gps(T('Tu destino está a la izquierda: Taller de Inés'), true, 'turn'); }
+  // Fase 1 — reto final: furgoneta en el acceso que queda (alternativa: patio de Lola)
+  if (s === 'p1_deliver' && G.van) { const v = G.van, d = dist(car, { x: v.x + v.w / 2, y: v.y + v.h / 2 });
+    if (!v.talked && d < 560) { v.talked = true; bubble(v.x + 20, v.y - 50, T('¡Enseguida te dejo paso!'), 4.5); sub('Operario', T('¡Enseguida te dejo paso!')); $('obj').innerHTML = T('<b>Furgoneta descargando:</b> espera unos segundos') + (G.patio.open ? T(' o da la vuelta por el <b>patio</b>') : ''); v.leaveAt = G.t + 7; G.look = { x: v.x + v.w / 2, y: v.y, until: G.t + 3 }; }
+    if (v.state === 'unload' && v.leaveAt && G.t > v.leaveAt) { v.state = 'leaving'; bubble(v.x + 20, v.y - 50, T('¡Listo, todo tuyo!'), 3); sub('Operario', T('¡Listo, todo tuyo!'), 3); setTarget(SPOTS.taller, T('<b>Reto final:</b> lleva la pieza al <b>Taller de Inés</b>')); }
+    if (v.state === 'unload' && Math.floor(G.t * 2) !== Math.floor((G.t - dt) * 2) && d < 700) AU.beep(); }
+  // Fase 1 — fallo: meterse en la niebla durante el reto
+  if ((s === 'p1_deliver' || s === 'p1_pick') && G.choice) {
+    const ahead = { x: car.x + Math.cos(car.a) * 50 * Math.sign(car.v || acc || 1), y: car.y + Math.sin(car.a) * 50 * Math.sign(car.v || acc || 1) };
+    if (acc && moved < 25 * dt && erasedAt(ahead.x, ahead.y) === G.choice) G.fogT += dt; else G.fogT = Math.max(0, G.fogT - dt);
+    if (G.fogT > .9) { const cp = nearestSafeFrom(car, 140); if (cp) fail(T('Te has metido en la niebla'), cp); }
+  }
+  // Fase 1 → Fase 2: cruzar la barrera del puerto
+  if (s === 'p1_port' && G.port.open && car.x > 3245 && Math.abs(car.y - 760) < 60) enterPhase2();
+  // Fase 2 — maniobra y embarque
+  if (s === 'p2_ferry') {
+    if (G.serv.open && inR(car, segRect(SEG.servicio1))) G.flags.usedService = 1;
+    if (!G.serv.open && G.man && dist(car, { x: 3620, y: 840 }) < 90) { G.warnG = null; $('warn').style.opacity = 1; $('warn').innerHTML = T('🔒 Acceso de servicio cerrado · ') + (G.salvaHelp ? T('Salva lo abrirá enseguida') : T('habla con Salva en la garita o espera en el muelle')); }
+    if (inR(car, AREAS.wharf) && car.y > 1196) { fail(T('¡Al agua!'), { x: 4000, y: 1020, a: Math.PI / 2 }); AU.splash(); return; }
+    if (inR(car, FERRY_MARK, 12) && Math.abs(car.v) < 35) act = [T('⛴ Entregar el paquete en el ferry'), deliverFerry];
+  }
+  if (!act) { const st = nearStop(); if (st) { G.look = { x: st.x, y: st.y + 40, until: G.t + .4 }; act = [(TOUCH ? T('💬 Hablar con ') : T('E · Hablar con ')) + st.name, st.talk]; } }
+  if (act) showAct(act[0], act[1]); else hideAct();
+  // avisos de calle borrada
+  if (!(s === 'p2_ferry' && !G.serv.open && G.man && dist(car, { x: 3620, y: 840 }) < 90)) {
+    G.warnG = null; const ahead = { x: car.x + Math.cos(car.a) * 150 * Math.sign(car.v || 1), y: car.y + Math.sin(car.a) * 150 * Math.sign(car.v || 1) };
+    for (const g in G.er) if (eraseP(g) > .5) for (const r of ERASE[g]) if (inR(ahead, r, 40) || inR(car, r, 70)) G.warnG = g;
+    const NEXT = { callejon: G.step === 'p1_addr' ? T('habla con Inés en el taller') : T('sigue por la Calle del Garaje'), avenida: T('usa la Calle Estrecha') + (G.patio.open ? T(' o el patio') : ''), estrecha: T('usa la Avenida del Faro') + (G.patio.open ? T(' o el patio') : '') };
+    $('warn').style.opacity = G.warnG ? 1 : 0; if (G.warnG) $('warn').innerHTML = '✕ <b>' + GNAME[G.warnG] + '</b> ' + (LANG === 'en' ? 'erased' : (G.warnG === 'callejon' ? 'borrado' : 'borrada')) + ' · ' + NEXT[G.warnG];
+  }
+  if (!G.port.open && G.phase === 1 && G.step !== 'p1_deliver' && dist(car, { x: 3190, y: 760 }) < 160) { $('warn').style.opacity = 1; $('warn').innerHTML = T('🔒 Puerto cerrado · se abrirá al terminar la Fase 1'); }
+}
+
+/* ============ Dibujo ============ */
+function draw() {
+  const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = '#05070d'; c.fillRect(0, 0, VW, VH); if (!G) return;
+  const sx = G.shake ? (Math.random() - .5) * 10 * G.shake : 0, sy = G.shake ? (Math.random() - .5) * 10 * G.shake : 0;
+  const ox = VW / 2 - G.cam.x * Z + sx, oy = VH / 2 - G.cam.y * Z + sy;
+  c.setTransform(DPR * Z, 0, 0, DPR * Z, ox * DPR, oy * DPR);
+  const VX0 = -ox / Z - 160, VX1 = (VW - ox) / Z + 160, VY0 = -oy / Z - 160, VY1 = (VH - oy) / Z + 160; const vis = (x, y, w = 0, h = 0) => x + w > VX0 && x < VX1 && y + h > VY0 && y < VY1;
+  c.fillStyle = '#1d1a24'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#071322'; c.fillRect(0, SEA, W, H - SEA);
+  c.strokeStyle = '#123'; c.lineWidth = 2; for (let i = 0; i < 12; i++) { c.beginPath(); c.moveTo(0, SEA + 15 + i * 9 + Math.sin(G.t + i) * 2); c.lineTo(W, SEA + 15 + i * 9 + Math.cos(G.t + i) * 2); c.stroke(); }
+  c.drawImage(ROADLAYER, 0, 0);
+  // olas del puerto
+  c.strokeStyle = '#163050'; for (let i = 0; i < 8; i++) { c.beginPath(); c.moveTo(3640, 1236 + i * 26 + Math.sin(G.t + i) * 3); c.lineTo(W, 1236 + i * 26 + Math.cos(G.t * .8 + i) * 3); c.stroke(); }
+  // ferry
+  { const fx = 3880 + (G.ferryX || 0), fy = 1232; if (vis(fx, fy, 380, 70)) { c.save(); c.globalAlpha = clamp(1 - (G.ferryX || 0) / 900, .15, 1);
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(fx + 6, fy + 8, 340, 58); c.fillStyle = '#e9e4d6'; c.strokeStyle = '#000'; c.lineWidth = 3; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + 310, fy); c.lineTo(fx + 345, fy + 30); c.lineTo(fx + 310, fy + 60); c.lineTo(fx, fy + 60); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#c0392b'; c.fillRect(fx, fy + 24, 330, 8); c.fillStyle = '#3a4a6a'; c.fillRect(fx + 60, fy + 10, 170, 40); c.strokeRect(fx + 60, fy + 10, 170, 40);
+    for (let i = 0; i < 8; i++) { c.fillStyle = '#ffd98a'; c.fillRect(fx + 70 + i * 20, fy + 16, 10, 7); c.fillRect(fx + 70 + i * 20, fy + 36, 10, 7); }
+    c.fillStyle = '#222'; c.fillRect(fx + 250, fy + 18, 22, 24); c.fillStyle = '#c0392b'; c.fillRect(fx + 250, fy + 18, 22, 6);
+    if (!G.ferryOut) { c.fillStyle = '#8d8a86'; c.fillRect(fx + 100, fy - 12, 60, 14); c.strokeRect(fx + 100, fy - 12, 60, 14); }
+    c.restore(); } }
+  // calles borradas
+  for (const g in G.er) { const e = G.er[g], p = eraseP(g);
+    for (const r of ERASE[g]) { if (!vis(r.x, r.y, r.w, r.h)) continue;
+      c.save(); c.globalAlpha = p; c.fillStyle = '#151821'; c.fillRect(r.x - 17, r.y - 17, r.w + 34, r.h + 34);
+      c.globalAlpha = Math.min(1, p * 1.4); c.strokeStyle = '#8a1c1c'; c.lineWidth = 3; c.setLineDash([10, 8]); c.strokeRect(r.x - 17, r.y - 17, r.w + 34, r.h + 34); c.setLineDash([]); c.restore(); }
+    if (p > .3) for (const [x, y, d, w] of ERASE_ENDS[g]) { c.save(); c.translate(x, y); c.globalAlpha = Math.min(1, (p - .3) * 2); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#eee' : '#c22'; if (d === 'h') c.fillRect(-w / 2 + i * w / 6, -5, w / 6, 10); else c.fillRect(-5, -w / 2 + i * w / 6, 10, w / 6); } c.restore(); }
+  }
+  // edificios
+  const litK = G.tallerLit ? clamp((G.t - G.tallerLit) / 1.2, 0, 1) : 0;
+  for (const b of BUILD) { if (!vis(b.x, b.y, b.w, b.h)) continue;
+    c.fillStyle = b.kind === 'taller' ? (litK ? '#8a5f2e' : '#6a4a2a') : b.kind === 'garage' ? '#2a3046' : b.kind === 'almacen' || b.kind === 'nave' ? '#3f4552' : b.kind === 'garita' ? '#25304a' : b.kind === 'kiosk' ? '#2f6a3a' : ['#5b3a2e', '#6a4433', '#4d3a3a', '#3e3a4a'][b.c % 4];
+    c.fillRect(b.x, b.y, b.w, b.h); c.strokeStyle = '#000'; c.lineWidth = 3; c.strokeRect(b.x, b.y, b.w, b.h);
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.5; for (let yy = b.y + 8; yy < b.y + b.h; yy += 8) { c.beginPath(); c.moveTo(b.x + 2, yy); c.lineTo(b.x + b.w - 2, yy); c.stroke(); }
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(b.x + 5, b.y + b.h, b.w, 6);
+    for (const [wx, wy, lit] of b.win) { c.fillStyle = lit || (b.kind === 'taller' && litK) ? '#ffd27a' : '#1e2230'; c.fillRect(b.x + wx, b.y + wy, 7, 7); }
+    if (b.label) { c.fillStyle = b.kind === 'taller' && litK ? '#fff3c4' : '#ffcf5a'; c.font = 'bold ' + (b.label.length > 12 ? 10 : 12) + 'px system-ui'; c.textAlign = 'center'; c.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 4); }
+    if (b.kind === 'bar') { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#f3efe6' : '#c0392b'; c.fillRect(b.x + i * b.w / 8, b.y + b.h - 10, b.w / 8, 10); } c.fillStyle = '#6b6f78'; c.fillRect(b.x + b.w - 54, b.y + b.h - 4, 40, 8); }
+    if (b.kind === 'kiosk') for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#f3efe6' : '#3f9a52'; c.fillRect(b.x + i * b.w / 6, b.y + b.h - 9, b.w / 6, 9); }
+    if (b.kind === 'taller') { c.fillStyle = '#ffcf5a'; c.fillRect(b.x + b.w - 4, b.y + 50, 6, 40); }
+  }
+  // grúa del muelle
+  if (vis(3980, 640)) { c.strokeStyle = '#3b4560'; c.lineWidth = 8; c.beginPath(); c.moveTo(4180, 640); c.lineTo(4180, 600); c.stroke(); c.fillStyle = '#e0a030'; c.fillRect(4160, 586, 44, 30); c.strokeStyle = '#000'; c.lineWidth = 2; c.strokeRect(4160, 586, 44, 30);
+    const swing = G.man && G.man.phase === 'closed' ? Math.sin(G.t * 1.4) * .5 : 0, ang = Math.PI + .25 + swing, L = 330, ex = 4182 + Math.cos(ang) * L, ey = 600 + Math.sin(ang) * L * -.35 + 160;
+    c.strokeStyle = '#e0a030'; c.lineWidth = 10; c.beginPath(); c.moveTo(4182, 600); c.lineTo(ex, ey); c.stroke(); c.strokeStyle = '#000'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#2a6aa8'; c.fillRect(ex - 34, ey - 14, 68, 28); c.strokeRect(ex - 34, ey - 14, 68, 28); }
+  // zona de peligro de la grúa
+  if (G.man && G.man.phase !== 'open') { const on = Math.sin(G.t * 8) > 0, Z2 = CRANE_ZONE; c.save(); c.globalAlpha = G.man.phase === 'closed' ? .45 : .2 + (on ? .15 : 0); c.fillStyle = '#ff3030'; c.fillRect(Z2.x, Z2.y, Z2.w, Z2.h); c.restore();
+    c.strokeStyle = '#ff3030'; c.lineWidth = 3; c.setLineDash([12, 8]); c.strokeRect(Z2.x, Z2.y, Z2.w, Z2.h); c.setLineDash([]); }
+  // placas
+  c.textBaseline = 'middle';
+  const plate = (txt, x, y, rot, col, a = 1) => { if (!txt || !vis(x - 150, y - 150, 300, 300)) return; c.save(); c.globalAlpha = a; c.translate(x, y); if (rot) c.rotate(-Math.PI / 2); c.font = '800 15px system-ui'; const w = c.measureText(txt).width + 22; c.fillStyle = '#000'; c.fillRect(-w / 2 - 2, -13, w + 4, 26); c.fillStyle = col || '#1f5fa8'; c.fillRect(-w / 2, -11, w, 22); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(-w / 2 + 3, -8, w - 6, 16); c.fillStyle = '#fff'; c.fillText(txt, 0, 1); c.restore(); };
+  const PL = { garaje: [[850, 666, 0], [1450, 534, 0]], callejon2: [[1760, 986, 0]], taller: [[2466, 820, 1]], avenida: [[2750, 534, 0]], estrecha: [[2750, 1262, 0]], mercado: [[3166, 1100, 1]], patio: [[2750, 1052, 0]], muelle: [[3400, 826, 0]] };
+  for (const k in PL) { const s = SEG[k], e = s.g && G.er[s.g]; let name = s.name.toUpperCase(), a = 1;
+    if (e) { const p = clamp((e.t - .4) / 2.2, 0, 1); name = name.slice(0, Math.round(name.length * (1 - p))); a = 1 - p * .3; }
+    PL[k].forEach(([x, y, r]) => plate(name, x, y, r, k === 'patio' ? '#2f6a3a' : null, a)); }
+  plate(T('ACCESO DE SERVICIO'), 3680, 900, 1, '#1f5fa8'); plate(T('MUELLE PRINCIPAL'), 3960, 600, 0, '#7a3b1f'); plate('EMBARQUE', 4000, 1062, 0, '#7a3b1f');
+  c.textBaseline = 'alphabetic';
+  // farolas
+  for (const l of LAMPS) { if (!vis(l.x, l.y)) continue; c.fillStyle = '#3a3a3a'; c.beginPath(); c.arc(l.x, l.y, 4, 0, 7); c.fill(); c.fillStyle = l.fade > .5 ? '#ffe1a0' : '#2c2c2c'; c.beginPath(); c.arc(l.x, l.y, 2.4, 0, 7); c.fill(); }
+  // barreras animadas: patio, puerto, servicio, muelle
+  const gate = (gx, gy, horiz, len, k, col, lightCol) => { c.fillStyle = '#222'; c.fillRect(gx - 7, gy - 7, 14, 14); c.save(); c.translate(gx, gy); c.rotate((horiz ? 0 : Math.PI / 2) - k * 1.35); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#eee' : col; c.fillRect(i * len / 6, -4, len / 6, 8); } c.restore(); if (lightCol) { c.fillStyle = lightCol; c.beginPath(); c.arc(gx, gy - 12, 5, 0, 7); c.fill(); } };
+  const ease = (o, t) => o ? clamp((G.t - t) / 1.2, 0, 1) : 0;
+  if (vis(3046, 1000)) { if (!G.patio.open) { c.fillStyle = '#555'; c.fillRect(3040, 973, 12, 54); c.strokeStyle = '#000'; c.lineWidth = 2; for (let y = 976; y < 1026; y += 8) { c.beginPath(); c.moveTo(3040, y); c.lineTo(3052, y); c.stroke(); } c.fillStyle = '#ffcf5a'; c.font = '14px system-ui'; c.textAlign = 'center'; c.fillText('🔒', 3046, 966); } else { const k = ease(1, G.patio.t); c.fillStyle = '#555'; c.fillRect(3040, 973, 12, 54 * (1 - k)); } }
+  { const k = ease(G.port.open, G.port.t), on = Math.sin(G.t * 6) > 0; gate(3190, 726, false, 70, k, '#d22', G.port.open ? '#3ddc6a' : on ? '#ff3a3a' : '#5a0a0a');
+    if (G.port.open && G.phase === 1 && vis(3190, 760)) { const pulse = .5 + .5 * Math.sin(G.t * 3); c.save(); c.globalCompositeOperation = 'lighter'; const g2 = c.createRadialGradient(3200, 760, 0, 3200, 760, 160); g2.addColorStop(0, `rgba(80,220,120,${.18 + .12 * pulse})`); g2.addColorStop(1, 'rgba(80,220,120,0)'); c.fillStyle = g2; c.fillRect(3040, 600, 320, 320); c.restore();
+      c.fillStyle = `rgba(80,220,120,${.6 + .3 * pulse})`; for (let i = 0; i < 4; i++) { const x = 3215 + i * 34 + (G.t * 40) % 34; c.save(); c.translate(x, 760); c.beginPath(); c.moveTo(12, 0); c.lineTo(-6, -11); c.lineTo(-1, 0); c.lineTo(-6, 11); c.fill(); c.restore(); } } }
+  { const k = ease(G.serv.open, G.serv.t); gate(3646, 846, true, 54, k, '#f2c230', G.serv.open ? '#3ddc6a' : '#4aa3ff');
+    if (vis(3620, 790)) { c.fillStyle = '#1f5fa8'; c.fillRect(3654, 858, 44, 22); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(3656, 860, 40, 18); c.fillStyle = '#fff'; c.font = 'bold 9px system-ui'; c.textAlign = 'center'; c.fillText(T('SERVICIO'), 3676, 873); } }
+  { const closed = G.man && G.man.phase === 'closed', aviso = G.man && G.man.phase === 'aviso', on = Math.sin(G.t * 9) > 0; gate(3682, 726, false, 70, closed ? 0 : 1, '#d22', closed ? (on ? '#ff2a2a' : '#5a0a0a') : aviso ? (on ? '#ffb000' : '#5a3a00') : '#3ddc6a');
+    if ((closed || aviso) && vis(3682, 700)) { c.fillStyle = '#111'; c.fillRect(3640, 660, 84, 30); c.strokeStyle = closed ? '#ff3030' : '#ffb000'; c.lineWidth = 2; c.strokeRect(3640, 660, 84, 30); c.fillStyle = closed ? '#ff5050' : '#ffc040'; c.font = 'bold 11px system-ui'; c.textAlign = 'center';
+      c.fillText(closed ? T('CERRADO ') + Math.ceil(G.man.dur - G.man.t) : T('MANIOBRA ') + Math.ceil(G.man.closeIn - G.man.t), 3682, 680); } }
+  // furgoneta descargando
+  if (G.van && G.van.state !== 'gone') { const v = G.van; c.save(); c.globalAlpha = v.alpha;
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(v.x + 4, v.y + 4, v.w, v.h); c.fillStyle = '#e8e4da'; c.strokeStyle = '#000'; c.lineWidth = 3; c.fillRect(v.x, v.y, v.w, v.h); c.strokeRect(v.x, v.y, v.w, v.h);
+    c.fillStyle = '#f08a24'; c.fillRect(v.x + 6, v.y + 14, v.w - 30, 14); c.fillStyle = '#7fb6e6'; c.fillRect(v.x + v.w - 16, v.y + 6, 10, v.h - 12);
+    const blink = Math.sin(G.t * 8) > 0; c.fillStyle = blink ? '#ffb000' : '#5a3a00'; [[v.x - 2, v.y + 2], [v.x - 2, v.y + v.h - 8], [v.x + v.w - 4, v.y + 2], [v.x + v.w - 4, v.y + v.h - 8]].forEach(([x, y]) => c.fillRect(x, y, 6, 6));
+    if (v.state === 'unload') { c.fillStyle = '#fff'; c.fillRect(v.x - 4, v.y + 10, 4, 7); c.fillRect(v.x - 4, v.y + v.h - 17, 4, 7); }
+    c.restore(); if (v.state === 'unload') stickman(c, v.x - 8, v.y - 16, 1, '#f08a24', G.t * 3, Math.sin(G.t * 2) > .3); }
+  // personajes
+  for (const k in STOPS) { const st = STOPS[k]; if (st.phase !== G.phase && !(st.phase === 1 && G.phase === 2)) continue; if (!vis(st.x, st.y)) continue;
+    stickman(c, st.x, st.y, 1.1, st.col, G.t * 2 + st.x, Math.sin(G.t * 1.3 + st.x) > .6);
+    c.fillStyle = '#fff'; c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillText(st.name.toUpperCase(), st.x, st.y - 48);
+    const sideT = (k === 'nico' && G.keys === 'todo') || (k === 'lola' && G.keys === 'have');
+    if (sideT) { const b = Math.sin(G.t * 4) * 4; c.fillStyle = '#50dc78'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.moveTo(st.x, st.y - 78 + b); c.lineTo(st.x + 10, st.y - 66 + b); c.lineTo(st.x, st.y - 54 + b); c.lineTo(st.x - 10, st.y - 66 + b); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#000'; c.font = '11px system-ui'; c.fillText('🔑', st.x, st.y - 62 + b); }
+    const mk = (k === 'ines' && G.step === 'p1_addr' && G.flags.lost) ? '!' : (k === 'lola' && G.step === 'p1_lola') ? '📦' : null;
+    if (mk) { const b = Math.sin(G.t * 4) * 5; c.fillStyle = '#ffcf5a'; c.strokeStyle = '#000'; c.lineWidth = 2.5; c.beginPath(); c.arc(st.x, st.y - 74 + b, 14, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#14110a'; c.font = '900 17px system-ui'; c.textAlign = 'center'; c.fillText(mk, st.x, st.y - 68 + b); }
+    if (G.state === 'drive' && nearStop() === st) { c.strokeStyle = 'rgba(255,207,90,.9)'; c.lineWidth = 2; c.beginPath(); c.arc(st.x, st.y - 16, 26 + Math.sin(G.t * 6) * 3, 0, 7); c.stroke(); } }
+  stickman(c, 3150, 980, .95, '#b08a5a', G.t * 2, G.step === 'p1_pick'); // Paco
+  stickman(c, 3530, 560, .95, '#c9a0dc', G.t * 2, G.step === 'p2_pick'); // Rosa
+  // ruta y destino
+  if (G.state === 'drive') drawRoute(c, route());
+  if (G.target) { const t = G.target, p = .5 + .5 * Math.sin(G.t * 4); c.strokeStyle = `rgba(255,207,90,${.4 + .5 * p})`; c.lineWidth = 3; c.beginPath(); c.arc(t.x, t.y, 30 + p * 8, 0, 7); c.stroke(); }
+  drawCar(c, G.car);
+  // oscuridad + luces
+  sh.setTransform(1, 0, 0, 1, 0, 0); sh.globalCompositeOperation = 'source-over'; sh.clearRect(0, 0, shade.width, shade.height);
+  sh.fillStyle = 'rgba(2,3,10,0.6)'; sh.fillRect(0, 0, shade.width, shade.height);
+  sh.setTransform(DPR * Z, 0, 0, DPR * Z, ox * DPR, oy * DPR); sh.globalCompositeOperation = 'destination-out';
+  sh.fillStyle = 'rgba(0,0,0,.35)'; for (const k in SEG) { const r = segRect(SEG[k]); sh.fillRect(r.x - 16, r.y - 16, r.w + 32, r.h + 32); } for (const k in AREAS) { const r = AREAS[k]; sh.fillRect(r.x - 16, r.y - 16, r.w + 32, r.h + 32); }
+  sh.globalCompositeOperation = 'source-over'; sh.fillStyle = 'rgba(2,3,10,.25)'; for (const g in G.er) { const p = clamp((G.er[g].t - .6) / 2, 0, 1); for (const r of ERASE[g]) sh.fillRect(r.x - 17, r.y - 17, r.w + 34, (r.h + 34) * p); }
+  sh.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => { const g = sh.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); sh.fillStyle = g; sh.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  for (const l of LAMPS) if (l.fade > .02 && vis(l.x, l.y)) hole(l.x, l.y, 125, .95 * l.fade);
+  for (const b of BUILD) if (vis(b.x, b.y, b.w, b.h)) for (const [wx, wy, lit] of b.win) if (lit) hole(b.x + wx + 3, b.y + wy + 3, 16, .6);
+  { const car = G.car, hx = car.x + Math.cos(car.a) * 33, hy = car.y + Math.sin(car.a) * 33; sh.save(); sh.translate(hx, hy); sh.rotate(car.a); const g = sh.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(1, 'rgba(0,0,0,0)'); sh.fillStyle = g; sh.beginPath(); sh.moveTo(0, -10); sh.lineTo(230, -95); sh.lineTo(230, 95); sh.lineTo(0, 10); sh.fill(); sh.restore(); hole(car.x, car.y, 60, .7); }
+  if (G.target) hole(G.target.x, G.target.y, 70, .8);
+  for (const k in STOPS) { const st = STOPS[k]; if (st.phase > G.phase || !vis(st.x, st.y)) continue; hole(st.x, st.y - 20, 105, .8); } // escaparates iluminados: sitios donde parar
+  if (litK) hole(2300, 1000, 120 + 30 * litK, .95);
+  if (G.guide === 'lights') { const P = GUIDE[G.choice]; for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1], [x1, y1] = P[i], L = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d < L; d += 110) hole(x0 + (x1 - x0) * d / L, y0 + (y1 - y0) * d / L, 70, .6); } }
+  if (G.van && G.van.state !== 'gone') hole(G.van.x + G.van.w / 2, G.van.y + G.van.h / 2, 90, .8);
+  if (G.port.open && G.phase === 1) hole(3230, 760, 150, .9);
+  if (G.man) hole(3682, 740, 110, .8);
+  if (G.ferryOut) hole(4040 + (G.ferryX || 0), 1262, 260, .9);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(shade, 0, 0);
+  c.setTransform(DPR * Z, 0, 0, DPR * Z, ox * DPR, oy * DPR); c.globalCompositeOperation = 'lighter';
+  for (const l of LAMPS) if (l.fade > .02 && vis(l.x, l.y)) { const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, 70); g.addColorStop(0, `rgba(255,180,80,${.22 * l.fade})`); g.addColorStop(1, 'rgba(255,180,80,0)'); c.fillStyle = g; c.fillRect(l.x - 70, l.y - 70, 140, 140); }
+  if (G.guide === 'lights') { const P = GUIDE[G.choice]; let n = 0;
+    for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1], [x1, y1] = P[i], L = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d < L; d += 55, n++) { const x = x0 + (x1 - x0) * d / L, y = y0 + (y1 - y0) * d / L, a = .25 + .75 * Math.max(0, Math.sin(G.t * 5 - n * .45));
+      const g = c.createRadialGradient(x, y, 0, x, y, 34); g.addColorStop(0, `rgba(110,200,255,${.95 * a})`); g.addColorStop(1, 'rgba(90,184,255,0)'); c.fillStyle = g; c.fillRect(x - 34, y - 34, 68, 68); c.fillStyle = `rgba(220,245,255,${.5 + .5 * a})`; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); } } }
+  if (G.guide === 'patio') { const pul = .5 + .5 * Math.sin(G.t * 4), g = c.createLinearGradient(2440, 0, 3060, 0); g.addColorStop(0, `rgba(80,220,120,${.18 + .2 * pul})`); g.addColorStop(1, `rgba(80,220,120,${.08 + .1 * pul})`); c.fillStyle = g; c.fillRect(2437, 965, 626, 70); }
+  if (litK) { const pul = .8 + .2 * Math.sin(G.t * 3), g = c.createRadialGradient(2300, 1000, 0, 2300, 1000, 190); g.addColorStop(0, `rgba(255,190,90,${.35 * litK * pul})`); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; c.fillRect(2110, 810, 380, 380); }
+  c.globalCompositeOperation = 'source-over';
+  // niebla luminosa
+  for (const g in G.er) { const p = eraseP(g); if (p <= 0) continue; for (const r of ERASE[g]) { if (!vis(r.x, r.y, r.w, r.h)) continue;
+    const n = Math.max(5, Math.round((r.w + r.h) / 70)); for (let i = 0; i < n; i++) { const u = (i + .5) / n, long = r.w > r.h;
+      const fx = long ? r.x + u * r.w + Math.sin(G.t * .7 + i) * 30 : r.x + r.w / 2 + Math.sin(G.t * .9 + i * 2) * 22, fy = long ? r.y + r.h / 2 + Math.cos(G.t * .8 + i * 1.7) * 18 : r.y + u * r.h + Math.sin(G.t * .7 + i) * 30;
+      const rad = 70 + 20 * Math.sin(G.t + i), gg = c.createRadialGradient(fx, fy, 0, fx, fy, rad); gg.addColorStop(0, `rgba(175,185,205,${.16 * p})`); gg.addColorStop(1, 'rgba(175,185,205,0)'); c.fillStyle = gg; c.fillRect(fx - rad, fy - rad, rad * 2, rad * 2); } } }
+  // la otra orilla: una luz al fondo de la niebla cuando zarpa el ferry
+  if (G.ferryOut) { const k = clamp((G.t - G.ferryOut - 2) / 3, 0, 1); if (k > 0) { const x = 4420, y = 1300, gg = c.createRadialGradient(x, y, 0, x, y, 90); gg.addColorStop(0, `rgba(120,220,255,${.55 * k})`); gg.addColorStop(1, 'rgba(120,220,255,0)'); c.fillStyle = gg; c.fillRect(x - 90, y - 90, 180, 180); } }
+  { const r = route(); if (r && G.state === 'drive' && r.some(([x, y]) => erasedSeen(x, y))) drawRoute(c, r); }
+  c.font = 'bold 13px system-ui'; c.textAlign = 'center';
+  for (const b of G.bubbles) { const w = c.measureText(b.text).width + 18; c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.roundRect ? c.roundRect(b.x - w / 2, b.y - 26, w, 26, 8) : c.rect(b.x - w / 2, b.y - 26, w, 26); c.fill(); c.stroke(); c.beginPath(); c.moveTo(b.x - 6, b.y); c.lineTo(b.x, b.y + 9); c.lineTo(b.x + 6, b.y); c.fill(); c.fillStyle = '#111'; c.fillText(b.text, b.x, b.y - 8); }
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (G.target && G.state === 'drive') { const t = G.target, px = ox + t.x * Z, py = oy + t.y * Z;
+    if (px < 30 || py < 50 || px > VW - 30 || py > VH - 30) { const a = Math.atan2(py - VH / 2, px - VW / 2), r = Math.min(VW, VH) / 2 - 40; const ax = VW / 2 + Math.cos(a) * r, ay = VH / 2 + Math.sin(a) * r;
+      c.save(); c.translate(ax, ay); c.rotate(a); c.fillStyle = '#ffcf5a'; c.beginPath(); c.moveTo(16, 0); c.lineTo(-8, -10); c.lineTo(-8, 10); c.fill(); c.restore();
+      c.fillStyle = '#ffcf5a'; c.font = 'bold 12px system-ui'; c.textAlign = 'center'; c.fillText(t.name + ' · ' + Math.round(dist(t, G.car) / 10) + ' m', ax - Math.cos(a) * 46, ay - Math.sin(a) * 30); } }
+  if (G.cargo && G.state !== 'end') { c.fillStyle = '#ffcf5a'; c.font = '13px system-ui'; c.textAlign = 'left'; c.fillText(T('Llevas: ') + T(G.cargo) + (G.keys === 'have' ? T(' · 🔑 llave del patio') : ''), 12, VH - 14); }
+}
+
+let PAUSED = false;
+function loop(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; if (!PAUSED) update(dt); draw(); requestAnimationFrame(loop); }
+function inGame() { return G && G.state !== 'intro' && getComputedStyle($('title')).display === 'none' && getComputedStyle($('end')).display === 'none'; }
+function setPause(on) { if (on && !inGame()) return; PAUSED = on; $('pause').style.display = on ? 'flex' : 'none'; if (on) { shutUp(); AU.suspend(); } else { AU.resume(); } }
+requestAnimationFrame(loop);
+
+/* ============ Menú y pantallas ============ */
+function updMenu() { const b = $('play2'); const ok = CAMP.unlocked >= 2; b.disabled = !ok; b.innerHTML = (ok ? '' : '🔒 ') + T('Fase 2 · El último ferry') + '<small>' + (ok ? (CAMP.p2done ? T('Completada · vuelve a jugarla') : T('Desbloqueada')) : T('Termina la Fase 1 para abrir el puerto')) + '</small>'; }
+function resetUI() { shutUp(); $('title').style.display = 'none'; $('end').style.display = 'none'; $('box').style.display = 'none'; card(null); hideAct(); hidePhoto(); side(null); ['gps', 'sub', 'warn', 'stuck'].forEach(id => ($(id).style.opacity = 0)); $('fail').classList.remove('on'); }
+function primeVoz() { try { if (VOZ.on) { const a = recAudio(); a.src = 'voz/silencio.mp3'; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => {}); } if (window.speechSynthesis && VOZ.on) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} }
+function begin1() { AU.init(); primeVoz(); resetUI(); startPhase1(); }
+function begin2() { AU.init(); primeVoz(); resetUI(); startPhase2(true); }
+function toMenu() { if (LOG.s && !LOG.s.closed) { LOG.s.closed = LOG.rel(); LOG.save(); } resetUI(); renderLog(); newGame(1); G.state = 'intro'; $('title').style.display = 'flex'; updMenu(); }
+
+(function i18nStatic() {
+  const lb = $('langbtn'); if (lb) { lb.textContent = LANG === 'en' ? '🌐 Jugar en español' : '🌐 Play in English'; lb.onclick = () => setLang(LANG === 'en' ? 'es' : 'en'); }
+  document.documentElement.lang = LANG;
+  if (LANG !== 'en') return;
+  const set = (sel, html) => { const e = document.querySelector(sel); if (e) e.innerHTML = html; };
+  set('#title .tag', 'In Puerto Bruma, streets can disappear.');
+  set('#title p', 'You are Álex, a courier. Each chapter opens a new part of the city.');
+  set('#play', "Chapter 1 · Inés's Neighborhood<small>A package, a street that vanishes and a part for the workshop</small>");
+  set('#keys', 'Arrows or WASD: drive · Space: horn / continue · E: talk or deliver · R: reset · On mobile, drag your finger');
+  set('#pause h2', 'Paused'); set('#presume', '▶ Keep playing'); set('#pquit', 'Back to menu');
+  set('#pause p', 'If you leave, the chapter will restart from the beginning.');
+  set('#pausebtn', '❚❚ Menu'); set('#rec', '↺ Reset');
+  set('#photo .cap', 'Puerto Bruma, 1961');
+  set('#teaser', '⛴ <b>To be continued: The Other Shore</b>. Over there, nobody remembers the streets that were erased... except one person.');
+  set('#again', 'Replay chapter'); set('#menu', 'Back to menu');
+  document.title = 'The Last Street — La Última Calle';
+})();
+$('pausebtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setPause(true); });
+$('presume').addEventListener('click', e => { e.stopPropagation(); setPause(false); });
+$('pquit').addEventListener('click', e => { e.stopPropagation(); setPause(false); toMenu(); });
+function bgStop() { setPause(true); shutUp(); AU.suspend(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) bgStop(); });
+addEventListener('pagehide', bgStop); addEventListener('blur', () => { if (document.hidden) bgStop(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') setPause(!PAUSED); });
+$('play').onclick = begin1; $('play2').onclick = () => { if (CAMP.unlocked >= 2) begin2(); };
+$('again').onclick = begin2; $('menu').onclick = toMenu;
+newGame(1); G.state = 'intro'; updMenu(); renderLog(); setVoz(VOZ.on);
+document.querySelectorAll('.vozbtn').forEach(b => b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setVoz(!VOZ.on); if (VOZ.on) voice(T('Inés'), T('Voces activadas.')); }));
+window.__lauc = { route, GUIDE, get G() { return G; }, begin1, begin2, toMenu, SPOTS, onRoad, erasedAt, LAMPS, AREAS, get CAMP() { return CAMP; }, resetCamp() { CAMP = { unlocked: 1, choice: null, lola: false, nico: false, p1fails: 0 }; store.set('camp', CAMP); updMenu(); } };
+
+</script>
+</body>
+</html>
