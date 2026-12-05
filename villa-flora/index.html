@@ -24,7 +24,14 @@
   .bubble b { color: #d12f6e; }
   .bubble .who { font-weight: 900; color: #d12f6e; font-size: 28px; display: block; margin-bottom: 6px; }
   .bubble:after { content: ""; position: absolute; left: -46px; bottom: 40px; border: 22px solid transparent; border-right: 30px solid #3a2330; }
-  .sprite { position: absolute; pointer-events: none; filter: drop-shadow(0 10px 10px rgba(0,0,0,.35)); }
+  .sprite { position: absolute; pointer-events: none; filter: drop-shadow(0 10px 10px rgba(0,0,0,.35)); transform-origin: 50% 100%; animation: idle 2.2s ease-in-out infinite; }
+  .sprite.talk { animation: talk .34s ease-in-out infinite alternate; }
+  .sprite.pop { animation: popin .5s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes idle { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-6px) scale(.985, 1.025); } }
+  @keyframes talk { 0% { transform: translateY(0) rotate(-2deg) scale(1.02, .98); } 100% { transform: translateY(-14px) rotate(2deg) scale(.97, 1.04); } }
+  @keyframes popin { 0% { transform: translateY(80px) scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  #bPlay { animation: beat 1.3s ease-in-out infinite; }
+  @keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
   #title h1 { position: absolute; left: 0; right: 0; top: 30px; margin: 0; text-align: center; font: 900 110px/1 "Trebuchet MS", system-ui, sans-serif; color: #fff; -webkit-text-stroke: 8px #b8195a; paint-order: stroke fill; text-shadow: 0 10px 0 #7a0f3b, 0 18px 30px rgba(0,0,0,.4); letter-spacing: 2px; }
   #title h2 { position: absolute; left: 0; right: 0; top: 150px; margin: 0; text-align: center; font: 900 52px/1 "Trebuchet MS", system-ui, sans-serif; color: #ffe066; -webkit-text-stroke: 5px #7a0f3b; paint-order: stroke fill; }
   .spot { position: absolute; transform: translate(-50%, -50%); cursor: pointer; }
@@ -71,7 +78,7 @@
   <div id="map" class="scr">
     <div class="bg" style="background-image:url(art/vf_map.jpg)"></div>
     <div id="mapLayer"></div>
-    <img class="sprite" src="art/colin.png" style="left:40px;bottom:-20px;height:330px" alt="">
+    <img class="sprite" id="mapChar" src="art/colin.png" style="left:40px;bottom:-20px;height:330px" alt="">
     <div class="bubble" id="mapBubble" style="left:290px;bottom:36px;width:330px;font-size:30px"></div>
     <div class="btn small blue" id="bFinal" style="right:40px;bottom:40px;display:none">🏆 Final mission</div>
   </div>
@@ -141,9 +148,12 @@ $('bSound').textContent = SOUND ? '🔊' : '🔇';
 let VOICE = null;
 function pickVoice() { const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || []; const en = vs.filter(v => /^en[-_]/i.test(v.lang)); VOICE = en.find(v => /Samantha|Google US English|Jenny|Aria|Ava|Allison|Zira/i.test(v.name)) || en.find(v => /en[-_]US/i.test(v.lang)) || en[0] || null; }
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let TALK_T = 0;
+function talking(on) { for (const id of ['mapChar', 'lvChar']) { const e = $(id); if (e) e.classList.toggle('talk', on); } }
 function say(text, who = 'colin') {
+  clearTimeout(TALK_T); talking(true); TALK_T = setTimeout(() => talking(false), Math.min(9000, 600 + text.replace(/<[^>]+>/g, '').length * 55));
   if (!SOUND || !window.speechSynthesis) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, '').replace(/[🦠🪥🦷👃🤧🍎💨💧🩹⭐🏆🎉✨🧽]/gu, '')); u.lang = 'en-US'; if (VOICE) u.voice = VOICE; u.rate = .95; u.pitch = who === 'colin' ? 1.25 : who === 'neutro' ? .8 : 1.05; speechSynthesis.speak(u); } catch (e) {}
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, '').replace(/[🦠🪥🦷👃🤧🍎💨💧🩹⭐🏆🎉✨🧽]/gu, '')); u.lang = 'en-US'; if (VOICE) u.voice = VOICE; u.rate = .95; u.pitch = who === 'colin' ? 1.25 : who === 'neutro' ? .8 : 1.05; u.onstart = () => talking(true); u.onend = () => { clearTimeout(TALK_T); talking(false); }; speechSynthesis.speak(u); } catch (e) {}
 }
 
 /* ---------- content ---------- */
@@ -225,7 +235,7 @@ let CUR = null;
 function startLevel(k) {
   stopGame(); CUR = k; const lv = LEVELS[k]; show('level'); panel(null); hud(null);
   $('lvBg').style.backgroundImage = `url(art/${lv.bg}.jpg)`;
-  $('lvChar').src = 'art/' + lv.who + '.png'; $('lvChar').style.display = 'block'; $('lvBubble').style.display = 'block'; $('lvGo').style.display = 'block';
+  $('lvChar').src = 'art/' + lv.who + '.png'; $('lvChar').style.display = 'block'; $('lvChar').classList.remove('pop'); void $('lvChar').offsetWidth; $('lvChar').classList.add('pop'); setTimeout(() => $('lvChar').classList.remove('pop'), 600); $('lvBubble').style.display = 'block'; $('lvGo').style.display = 'block';
   let i = 0;
   const step = () => { const t = lv.intro[i]; $('lvBubble').innerHTML = '<span class="who">' + NAMES[lv.who] + '</span>' + t; say(t, lv.who); $('lvGo').textContent = i < lv.intro.length - 1 ? 'Next ▶' : "Let's go! ▶"; };
   step();
@@ -294,7 +304,7 @@ function germ(c, x, y, r, t, col = '#6cc04a', hat = false) {
   c.restore();
 }
 function dust(c, x, y, r, t) { c.save(); c.translate(x, y); c.rotate(t); c.fillStyle = '#b9ada6'; c.strokeStyle = '#6d625c'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; c.arc(Math.cos(a) * r * .55, Math.sin(a) * r * .55, r * .5, 0, 7); } c.fill(); c.restore(); }
-function sprite(c, n, x, y, h, flip = false) { const i = IMG[n]; if (!i.complete || !i.naturalWidth) return; const w = h * i.naturalWidth / i.naturalHeight; c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.drawImage(i, -w / 2, -h, w, h); c.restore(); }
+function sprite(c, n, x, y, h, flip = false) { const i = IMG[n]; if (!i.complete || !i.naturalWidth) return; const w = h * i.naturalWidth / i.naturalHeight, t = performance.now() / 1000, b = Math.sin(t * 3) ; c.save(); c.translate(x, y - Math.abs(b) * 10); if (flip) c.scale(-1, 1); c.scale(1 - b * .015, 1 + b * .02); c.drawImage(i, -w / 2, -h, w, h); c.restore(); }
 function bar(c, x, y, w, v, col, label) { c.fillStyle = 'rgba(255,253,247,.92)'; c.strokeStyle = '#3a2330'; c.lineWidth = 5; c.beginPath(); c.roundRect(x, y, w, 44, 22); c.fill(); c.stroke(); c.fillStyle = col; c.beginPath(); c.roundRect(x + 6, y + 6, Math.max(0, (w - 12) * clamp(v, 0, 1)), 32, 16); c.fill(); if (label) { c.fillStyle = '#3a2330'; c.font = '900 26px Trebuchet MS, system-ui'; c.textAlign = 'center'; c.fillText(label, x + w / 2, y + 31); } }
 function floater(list, x, y, txt, col = '#fff') { list.push({ x, y, txt, col, t: 0 }); }
 function drawFloaters(c, list, dt) { for (let i = list.length - 1; i >= 0; i--) { const f = list[i]; f.t += dt; f.y -= 70 * dt; if (f.t > 1) { list.splice(i, 1); continue; } c.globalAlpha = 1 - f.t; c.font = '900 40px Trebuchet MS, system-ui'; c.textAlign = 'center'; c.lineWidth = 7; c.strokeStyle = '#3a2330'; c.strokeText(f.txt, f.x, f.y); c.fillStyle = f.col; c.fillText(f.txt, f.x, f.y); c.globalAlpha = 1; } }
