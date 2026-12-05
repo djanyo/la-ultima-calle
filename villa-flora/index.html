@@ -18,6 +18,28 @@
   #wrap { position: fixed; inset: 0; }
   #stage { position: absolute; left: 0; top: 0; flex-shrink: 0; width: 1600px; height: 900px; transform-origin: 0 0; overflow: hidden; background: #f6ead8; border-radius: 8px; }
   #cv { position: absolute; inset: 0; width: 1600px; height: 900px; z-index: 2; }
+
+  #hand { position: absolute; z-index: 6; pointer-events: none; display: none; }
+  #hand .h { position: absolute; font-size: 110px; line-height: 1; transform: translate(-30%, -10%); filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); }
+  #hand .lab { position: absolute; transform: translate(-50%, 0); white-space: nowrap; font: 900 40px/1 "Trebuchet MS", system-ui, sans-serif; color: #fff; -webkit-text-stroke: 6px #b8195a; paint-order: stroke fill; }
+  #hand .ring { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border: 8px solid #ffe066; border-radius: 50%; opacity: 0; }
+  #hand.tap .h { animation: hTap .9s ease-in-out infinite; } #hand.tap .ring { animation: hRing .9s ease-out infinite; }
+  #hand.rub .h { animation: hRub .8s ease-in-out infinite; }
+  #hand.drag .h { animation: hDrag 1.8s ease-in-out infinite; }
+  #hand.timing .h { animation: hTap 1.6s ease-in-out infinite; } #hand.timing .ring { animation: hFit 1.6s ease-in-out infinite; }
+  @keyframes hTap { 0%, 100% { transform: translate(-30%, -10%) scale(1); } 45% { transform: translate(-30%, -10%) scale(.82); } }
+  @keyframes hRing { 0%, 40% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes hRub { 0%, 100% { transform: translate(-30%, -10%) translate(-70px, 0); } 25% { transform: translate(-30%, -10%) translate(0, -30px); } 50% { transform: translate(-30%, -10%) translate(70px, 0); } 75% { transform: translate(-30%, -10%) translate(0, 30px); } }
+  @keyframes hDrag { 0%, 10% { transform: translate(-30%, -10%) translate(0, 0) scale(1); } 18% { transform: translate(-30%, -10%) scale(.85); } 75% { transform: translate(-30%, -10%) translate(var(--dx), var(--dy)) scale(.85); } 85%, 100% { transform: translate(-30%, -10%) translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+  @keyframes hFit { 0% { opacity: 1; transform: scale(2.6); } 45% { opacity: 1; transform: scale(1); } 60%, 100% { opacity: 0; transform: scale(.6); } }
+  #help { position: absolute; inset: 0; z-index: 7; background: rgba(43,22,34,.72); display: none; }
+  #help .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1380px; background: #fffdf7; border: 8px solid #3a2330; border-radius: 40px; padding: 30px 44px 34px; color: #3a2330; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  #help h3 { margin: 0 0 18px; text-align: center; font: 900 58px/1 "Trebuchet MS", system-ui, sans-serif; color: #d12f6e; }
+  #help .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 34px; }
+  #help .it { display: flex; align-items: center; gap: 18px; font: 700 30px/1.2 "Trebuchet MS", system-ui, sans-serif; }
+  #help .ic { flex: 0 0 86px; height: 86px; border-radius: 24px; background: #ffe9f1; border: 4px solid #e0407a; display: flex; align-items: center; justify-content: center; font-size: 50px; }
+  #help .steps { margin: 20px 0 6px; padding: 16px 20px; background: #fff3c4; border-radius: 24px; text-align: center; font: 800 30px/1.35 "Trebuchet MS", system-ui, sans-serif; }
+  #help .btn { position: relative; display: block; width: max-content; margin: 18px auto 0; }
   #hud { z-index: 3; } #panel { z-index: 4; } .round { z-index: 5; }
   .scr { position: absolute; inset: 0; display: none; }
   .scr.on { display: block; }
@@ -102,6 +124,23 @@
   <div id="hud"><div id="hudTxt" style="display:none"></div></div>
   <div id="panel"></div>
   <div class="round" id="bSound" style="right:22px;top:22px" title="Sound">🔊</div>
+  <div class="round" id="bHelp" style="right:122px;top:22px" title="How to play">❓</div>
+  <div id="hand"><div class="ring"></div><div class="h">👆</div><div class="lab"></div></div>
+  <div id="help"><div class="card">
+    <h3>How to play</h3>
+    <div class="grid">
+      <div class="it"><div class="ic">👆</div><div><b>Tap</b> germs, dust and yellow waste to catch them.</div></div>
+      <div class="it"><div class="ic">✊</div><div><b>Drag</b>: touch, hold and move food, platelets and names.</div></div>
+      <div class="it"><div class="ic">🪥</div><div><b>Rub</b>: hold your finger down and move it back and forth to scrub.</div></div>
+      <div class="it"><div class="ic">⭕</div><div><b>Timing</b>: tap when the circle fits the stomach.</div></div>
+      <div class="it"><div class="ic">🗺️</div><div>Go back to the <b>map</b> any time.</div></div>
+      <div class="it"><div class="ic">🔊</div><div>Turn <b>sound</b> and voices on or off.</div></div>
+      <div class="it"><div class="ic">▶</div><div><b>Next</b> and <b>Let's go</b> buttons move the story on.</div></div>
+      <div class="it"><div class="ic">💻</div><div>On a computer, use the <b>mouse</b> the same way: click, hold and move.</div></div>
+    </div>
+    <div class="steps">1. Pick a body part on the map &nbsp;→&nbsp; 2. Listen to Colin &nbsp;→&nbsp; 3. Play the game &nbsp;→&nbsp; 4. Learn a fun fact &nbsp;→&nbsp; 5. Answer 3 questions for ⭐⭐⭐ &nbsp;→&nbsp; Explore everything for the 🏆 Final mission and your certificate!</div>
+    <div class="btn green small" id="helpOk">OK, let's play! ▶</div>
+  </div></div>
   <div class="round" id="bHome" style="left:22px;top:22px;display:none" title="Map">🗺️</div>
 </div></div>
 <div id="rotate"><div class="ph">📱</div><p>Turn your phone sideways to play!</p></div>
@@ -248,7 +287,7 @@ let SCREEN = 'title', GAME = null, raf = 0;
 function show(id) { ['title', 'map', 'level'].forEach(s => $(s).classList.toggle('on', s === id)); SCREEN = id; $('bHome').style.display = (id === 'title' || id === 'map') ? 'none' : 'flex'; }
 function hud(t) { const h = $('hudTxt'); if (!t) { h.style.display = 'none'; return; } h.style.display = 'block'; h.innerHTML = t; }
 function panel(html) { const p = $('panel'); if (!html) { p.style.display = 'none'; p.innerHTML = ''; return p; } p.innerHTML = html; p.style.display = 'block'; return p; }
-$('bPlay').onclick = () => { ac(); MUSIC.set('menu'); toMap(); };
+$('bPlay').onclick = () => { ac(); MUSIC.set('menu'); toMap(); if (!store.get('helpSeen', false)) { store.set('helpSeen', true); setTimeout(() => openHelp(true), 700); } };
 $('bHome').onclick = () => { SFX.click(); stopGame(); toMap(); };
 $('demoTag').textContent = FULL ? '' : 'Free demo · 2 of 6 body parts';
 
@@ -331,11 +370,42 @@ addEventListener('pointermove', e => { if (!GAME) return; const p = toStage(e); 
 addEventListener('pointerup', e => { PTR.down = false; if (GAME && GAME.up) GAME.up(toStage(e)); });
 function stopGame() { if (raf) cancelAnimationFrame(raf); raf = 0; GAME = null; AMB.set(null); if (MUSIC.mode === 'game') MUSIC.set('menu'); MUSIC.inten = 0; ctx.clearRect(0, 0, W, H); cv.style.pointerEvents = 'none'; }
 function runGame(k) {
-  GAME = MAKE[k](); cv.style.pointerEvents = 'auto'; let last = performance.now(); STREAK = 0; MUSIC.set('game'); AMB.set({ mouth: 'sparkle', nose: 'wind', stomach: 'gurgle', gut: 'bubbles', kidneys: 'water', skin: 'wind' }[k]);
+  GAME = MAKE[k](); GAME.key = k; cv.style.pointerEvents = 'auto'; let last = performance.now(); STREAK = 0; MUSIC.set('game'); AMB.set({ mouth: 'sparkle', nose: 'wind', stomach: 'gurgle', gut: 'bubbles', kidneys: 'water', skin: 'wind' }[k]);
   const loop = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (!GAME) return; GAME.t = (GAME.t || 0) + dt; GAME.update(dt); if (GAME && GAME.prog) MUSIC.inten += (clamp(GAME.prog(), 0, 1) - MUSIC.inten) * Math.min(1, dt * 2); ctx.clearRect(0, 0, W, H); GAME.draw(ctx); raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
 }
 cv.style.pointerEvents = 'none';
+/* ---------- how to play + gesture hints ---------- */
+const HINTS = {
+  mouth: { 1: ['rub', 800, 430, 0, 0, 'Hold and rub the sugar bugs!'] },
+  nose: { 1: ['tap', 800, 420, 0, 0, 'Tap the germs and dust!'] },
+  stomach: { 1: ['drag', 320, 790, 740, -320, 'Drag food into the stomach!'], 2: ['timing', 1060, 470, 0, 0, 'Tap when the circle fits!'] },
+  gut: { 1: ['drag', 800, 300, 590, 430, 'Fiber? Drag it to Bifido!'] },
+  kidneys: { 1: ['tap', 800, 450, 0, 0, 'Tap only the yellow waste!'] },
+  skin: { 1: ['rub', 708, 360, 0, 0, 'Hold and rub to wash the cut!'], 2: ['drag', 1140, 720, -430, -360, 'Drag platelets onto the cut!'], 3: ['tap', 800, 430, 0, 0, 'Tap the germs!'] },
+  final: { 1: ['drag', 230, 190, 560, 30, 'Drag each name to its body part!'] }
+};
+let HINT_T = 0;
+function showHint(h) {
+  const el = $('hand'); clearTimeout(HINT_T); if (!h) { el.style.display = 'none'; return; }
+  const [kind, x, y, dx, dy, txt] = h; el.className = kind; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.display = 'block';
+  el.querySelector('.h').textContent = kind === 'rub' ? '☝️' : '👆';
+  el.querySelector('.h').style.setProperty('--dx', dx + 'px'); el.querySelector('.h').style.setProperty('--dy', dy + 'px');
+  const lab = el.querySelector('.lab'); lab.textContent = txt; lab.style.top = (y < 520 ? 150 : -90) + 'px'; lab.style.left = (clamp(x + dx / 2, 330, 1270) - x) + 'px';
+  HINT_T = setTimeout(() => el.style.display = 'none', 3200);
+}
+let HW = { key: null, phase: null, prog: -1, idle: 0 };
+setInterval(() => {
+  if (!GAME || !GAME.key || $('help').style.display === 'block') { HW.key = null; if (!GAME) showHint(null); return; }
+  const ph = GAME.phase || 1, pr = GAME.prog ? +GAME.prog().toFixed(3) : (GAME.done || 0);
+  if (GAME.key !== HW.key || ph !== HW.phase) { HW = { key: GAME.key, phase: ph, prog: pr, idle: 0 }; showHint((HINTS[GAME.key] || {})[ph]); return; }
+  if (pr !== HW.prog) { HW.prog = pr; HW.idle = 0; return; }
+  if ((HW.idle += .5) >= 7) { HW.idle = 0; showHint((HINTS[GAME.key] || {})[ph]); }
+}, 500);
+addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#bHelp, #help')) return; if ($('hand').style.display === 'block' && GAME) { clearTimeout(HINT_T); setTimeout(() => showHint(null), 250); } }, true);
+function openHelp(on) { $('help').style.display = on ? 'block' : 'none'; if (on) { showHint(null); say('Tap, drag, rub, and tap at the right time. Pick a body part on the map and have fun!'); } }
+$('bHelp').onclick = () => { SFX.click(); openHelp(true); };
+$('helpOk').onclick = () => { SFX.click(); openHelp(false); };
 function drawBg(c, name, dim = 0) { const i = IMG[name]; if (i.complete && i.naturalWidth) c.drawImage(i, 0, 0, W, H); if (dim) { c.fillStyle = `rgba(0,0,0,${dim})`; c.fillRect(0, 0, W, H); } }
 function face(c, x, y, r, mood = 0) { // big round eyes like Villa Flora
   c.fillStyle = '#fff'; c.strokeStyle = '#2a1520'; c.lineWidth = r * .08;
@@ -542,7 +612,7 @@ function startFinal() {
     for (const l of G.labels) { c.font = '900 30px Trebuchet MS, system-ui'; const w = c.measureText(l.n).width + 40; const x = l.ok ? (l.tx < 806 ? l.tx - w - 20 : l.tx + 20) : l.x - w / 2, y = l.ok ? l.ty - 24 : l.y - 26; c.fillStyle = l.ok ? '#d8f7de' : '#fffdf7'; c.strokeStyle = l.ok ? '#22743a' : '#3a2330'; c.lineWidth = 5; c.beginPath(); c.roundRect(x, y, w, 50, 22); c.fill(); c.stroke(); c.fillStyle = '#3a2330'; c.textAlign = 'center'; c.fillText(l.n, x + w / 2, y + 36); }
     drawParticles(c, G.fx, 1 / 60); drawFloaters(c, G.fl, 1 / 60);
   };
-  GAME = G; cv.style.pointerEvents = 'auto'; let last = performance.now();
+  G.key = 'final'; GAME = G; cv.style.pointerEvents = 'auto'; let last = performance.now();
   const loop = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (GAME !== G) return; G.t = (G.t || 0) + dt; ctx.clearRect(0, 0, W, H); G.draw(ctx); raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
 }
