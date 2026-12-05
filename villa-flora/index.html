@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Villa Flora: Body Explorers</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e0407a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Body Explorers">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <style>
   html, body { margin: 0; height: 100%; background: #2b1622; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
   body { font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
@@ -35,6 +43,7 @@
   #title h1 { position: absolute; left: 0; right: 0; top: 30px; margin: 0; text-align: center; font: 900 110px/1 "Trebuchet MS", system-ui, sans-serif; color: #fff; -webkit-text-stroke: 8px #b8195a; paint-order: stroke fill; text-shadow: 0 10px 0 #7a0f3b, 0 18px 30px rgba(0,0,0,.4); letter-spacing: 2px; }
   #title h2 { position: absolute; left: 0; right: 0; top: 150px; margin: 0; text-align: center; font: 900 52px/1 "Trebuchet MS", system-ui, sans-serif; color: #ffe066; -webkit-text-stroke: 5px #7a0f3b; paint-order: stroke fill; }
   .spot { position: absolute; transform: translate(-50%, -50%); cursor: pointer; }
+  .spot:before { content: ""; position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; transform: translate(-50%, -50%); border-radius: 50%; }
   .spot .dot { width: 54px; height: 54px; border-radius: 50%; background: rgba(224,64,122,.25); border: 6px solid #e0407a; box-shadow: 0 0 0 0 rgba(224,64,122,.6); animation: pulse 1.6s infinite; display: flex; align-items: center; justify-content: center; font-size: 34px; }
   .spot.done .dot { border-color: #3fb35a; background: rgba(63,179,90,.3); animation: none; }
   .spot.locked .dot { border-color: #8a7a80; background: rgba(120,110,115,.35); animation: none; }
@@ -109,17 +118,20 @@ const FREE_LEVELS = ['mouth', 'nose'];
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const W = 1600, H = 900;
-let SCALE = 1, OX = 0, OY = 0;
+let SCALE = 1, OX = 0, OY = 0, TB = 1;
+const COARSE = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 function fit() {
   const vw = innerWidth, vh = innerHeight;
   SCALE = Math.min(vw / W, vh / H); OX = (vw - W * SCALE) / 2; OY = (vh - H * SCALE) / 2;
   stage.style.transform = `translate(${OX}px, ${OY}px) scale(${SCALE})`;
+  TB = COARSE ? clamp(0.55 / SCALE, 1, 1.7) : 1;
   const portrait = vh > vw && Math.min(vw, vh) < 700;
   $('rotate').style.display = portrait ? 'flex' : 'none';
 }
-addEventListener('resize', fit); fit();
+
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit();
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const store = { get(k, d) { try { const v = localStorage.getItem('vf_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('vf_' + k, JSON.stringify(v)); } catch (e) {} } };
 const IMG = {}; ['vf_mouth', 'vf_mutans', 'vf_nose', 'vf_stomach', 'vf_intestine', 'vf_kidneys', 'vf_skin', 'vf_map', 'vf_end', 'colin', 'neutro', 'macro', 'lacto', 'estafi', 'estrepi'].forEach(n => { const i = new Image(); i.src = 'art/' + n + (n.startsWith('vf_') ? '.jpg' : '.png'); IMG[n] = i; });
@@ -364,7 +376,7 @@ MAKE.mouth = () => {
   hud('🪥 Scrub away the sugar bugs! <b>0</b> / ' + G.goal); G.prog = () => G.cleaned / G.goal;
   G.update = dt => {
     G.spawn -= dt; if (G.spawn < 0 && G.bugs.length < 6 && G.cleaned + G.bugs.length < G.goal) { addBug(); G.spawn = 1.1; }
-    if (PTR.down) { for (const b of G.bugs) if (Math.hypot(PTR.x - b.x, PTR.y - b.y) < 85) { b.hp -= dt * 1.6; G.brushT -= dt; if (G.brushT < 0) { SFX.brush(); G.brushT = .09; particles(G.fx, PTR.x + rnd(-30, 30), PTR.y + rnd(-20, 20), 2, '#ffffff', 120, 14); } } }
+    if (PTR.down) { for (const b of G.bugs) if (Math.hypot(PTR.x - b.x, PTR.y - b.y) < 85 * TB) { b.hp -= dt * 1.6; G.brushT -= dt; if (G.brushT < 0) { SFX.brush(); G.brushT = .09; particles(G.fx, PTR.x + rnd(-30, 30), PTR.y + rnd(-20, 20), 2, '#ffffff', 120, 14); } } }
     for (let i = G.bugs.length - 1; i >= 0; i--) { const b = G.bugs[i]; b.t += dt; if (b.hp <= 0) { G.bugs.splice(i, 1); G.cleaned++; SFX.pop(); hit(b.x, b.y, G.fl); particles(G.fx, b.x, b.y, 14, '#bde7ff', 300, 12); floater(G.fl, b.x, b.y - 40, 'Sparkly!', '#bde7ff'); hud('🪥 Scrub away the sugar bugs! <b>' + G.cleaned + '</b> / ' + G.goal); if (G.cleaned >= G.goal && !G.end) { G.end = 1; setTimeout(afterGame, 900); } } }
   };
   G.draw = c => {
@@ -389,7 +401,7 @@ MAKE.nose = () => {
     for (let i = G.blobs.length - 1; i >= 0; i--) { const b = G.blobs[i]; b.vy += 300 * dt; b.y += b.vy * dt; if (b.y > 960) G.blobs.splice(i, 1); }
   };
   G.down = p => {
-    for (let i = G.things.length - 1; i >= 0; i--) { const o = G.things[i]; if (Math.hypot(p.x - o.x, p.y - o.y) < o.r + 40) { G.things.splice(i, 1); G.blobs.push({ x: o.x, y: o.y, vy: 0, r: o.r + 18, germ: o.germ, t: 0, hat: o.hat }); G.caught++; SFX.splat(); hit(o.x, o.y, G.fl); particles(G.fx, o.x, o.y, 12, '#8be04a', 260, 12); floater(G.fl, o.x, o.y - 50, o.germ ? 'Gotcha!' : 'Stuck!', '#b6ff7a'); hud('🤧 Tap germs and dust to trap them! <b>' + G.caught + '</b> / ' + G.goal); if (G.caught >= G.goal && !G.end) { G.end = 1; setTimeout(afterGame, 900); } return; } }
+    for (let i = G.things.length - 1; i >= 0; i--) { const o = G.things[i]; if (Math.hypot(p.x - o.x, p.y - o.y) < (o.r + 40) * TB) { G.things.splice(i, 1); G.blobs.push({ x: o.x, y: o.y, vy: 0, r: o.r + 18, germ: o.germ, t: 0, hat: o.hat }); G.caught++; SFX.splat(); hit(o.x, o.y, G.fl); particles(G.fx, o.x, o.y, 12, '#8be04a', 260, 12); floater(G.fl, o.x, o.y - 50, o.germ ? 'Gotcha!' : 'Stuck!', '#b6ff7a'); hud('🤧 Tap germs and dust to trap them! <b>' + G.caught + '</b> / ' + G.goal); if (G.caught >= G.goal && !G.end) { G.end = 1; setTimeout(afterGame, 900); } return; } }
   };
   G.draw = c => {
     drawBg(c, 'vf_nose');
@@ -406,7 +418,7 @@ MAKE.stomach = () => {
   const G = { phase: 1, foods: FOODS.map((f, i) => ({ f, x: 170 + i * 150, y: 800, hx: 170 + i * 150, hy: 800, in: false })), drag: null, fed: 0, mix: 0, ring: 1, fx: [], fl: [], squash: 0, rumbleT: 0 };
   hud('🍎 Drag the food into the stomach! <b>0</b> / 6'); G.prog = () => (G.fed + G.mix) / 12;
   G.down = p => {
-    if (G.phase === 1) { for (const f of G.foods) if (!f.in && Math.hypot(p.x - f.x, p.y - f.y) < 70) { G.drag = f; SFX.click(); return; } }
+    if (G.phase === 1) { for (const f of G.foods) if (!f.in && Math.hypot(p.x - f.x, p.y - f.y) < 70 * TB) { G.drag = f; SFX.click(); return; } }
     else if (G.phase === 2) { const d = Math.abs(G.ring - .5); if (d < .14) { G.mix++; G.squash = 1; SFX.rumble(); hit(S.x, S.y - 160, G.fl); particles(G.fx, S.x + rnd(-120, 120), S.y + rnd(-60, 60), 10, '#b8d64a', 260, 14); floater(G.fl, S.x, S.y - 260, d < .06 ? 'Perfect squeeze!' : 'Squeeze!', '#ffe066'); hud('💪 Tap when the circle fits the stomach! <b>' + G.mix + '</b> / 6'); G.ring = 1.15; if (G.mix >= 6 && !G.end) { G.end = 1; setTimeout(afterGame, 1100); } } else { miss(); floater(G.fl, S.x, S.y - 260, 'Wait for it...', '#fff'); } }
   };
   G.move = p => { if (G.drag) { G.drag.x = p.x; G.drag.y = p.y; } };
@@ -438,7 +450,7 @@ MAKE.gut = () => {
   const next = () => { if (G.i >= ITEMS.length) { G.cur = null; if (!G.end) { G.end = 1; SFX.fart(); floater(G.fl, 800, 300, 'Pffft! 💨', '#ffe066'); for (let k = 0; k < 18; k++) G.bubbles.push({ x: rnd(500, 1100), y: rnd(500, 800), r: rnd(14, 40), v: rnd(60, 160) }); setTimeout(afterGame, 1800); } return; } const [e, n, fib] = ITEMS[G.i++]; G.cur = { e, n, fib, x: 800, y: 300, hx: 800, hy: 300 }; };
   next(); hud('🦠 Fiber for Bífido? Drag each food! <b>0</b> / 10'); G.prog = () => G.score / 10;
   const inBin = (o, b) => o.x > b.x && o.x < b.x + b.w && o.y > b.y - 60 && o.y < b.y + b.h;
-  G.down = p => { if (G.cur && Math.hypot(p.x - G.cur.x, p.y - G.cur.y) < 110) { G.drag = true; SFX.click(); } };
+  G.down = p => { if (G.cur && Math.hypot(p.x - G.cur.x, p.y - G.cur.y) < 110 * TB) { G.drag = true; SFX.click(); } };
   G.move = p => { if (G.drag && G.cur) { G.cur.x = p.x; G.cur.y = p.y; } };
   G.up = () => { if (!G.drag || !G.cur) return; G.drag = false; const o = G.cur; const yes = inBin(o, BIN_Y), no = inBin(o, BIN_N);
     if (!yes && !no) { o.x = o.hx; o.y = o.hy; return; }
@@ -465,7 +477,7 @@ MAKE.kidneys = () => {
     for (let i = G.items.length - 1; i >= 0; i--) { const o = G.items[i]; o.t += dt; o.x += o.vx * dt; o.y += Math.sin(o.t * 4) * 20 * dt; if (o.x > 1680) G.items.splice(i, 1); }
   };
   G.down = p => {
-    for (let i = G.items.length - 1; i >= 0; i--) { const o = G.items[i]; if (Math.hypot(p.x - o.x, p.y - o.y) < o.r + 34) {
+    for (let i = G.items.length - 1; i >= 0; i--) { const o = G.items[i]; if (Math.hypot(p.x - o.x, p.y - o.y) < (o.r + 34) * TB) {
       if (o.waste) { G.items.splice(i, 1); G.got++; G.pee = G.got / G.goal; SFX.pop(); hit(o.x, o.y, G.fl); particles(G.fx, o.x, o.y, 10, '#ffe14d'); floater(G.fl, o.x, o.y - 50, 'Washed out!', '#ffe14d'); hud('💧 Tap the yellow waste! <b>' + G.got + '</b> / ' + G.goal); if (G.got >= G.goal && !G.end) { G.end = 1; floater(G.fl, 1400, 300, 'Bladder full!', '#ffe14d'); setTimeout(afterGame, 1200); } }
       else { miss(); floater(G.fl, o.x, o.y - 60, "Hey! I'm a good cell!", '#ffd0d0'); }
       return; } }
@@ -488,8 +500,8 @@ MAKE.skin = () => {
   for (let i = 0; i < 6; i++) G.plates.push({ x: 1000 + (i % 3) * 140, y: 720 + Math.floor(i / 3) * 110, hx: 1000 + (i % 3) * 140, hy: 720 + Math.floor(i / 3) * 110, on: false });
   hud('🧽 Step 1: Rub the cut to wash it!'); G.prog = () => [0, G.wash * .25, .25 + G.placed / 24, .5 + G.caught / 16, .9 + G.heal * .1][G.phase]; G.alertT = 0;
   G.down = p => {
-    if (G.phase === 2) { for (const pl of G.plates) if (!pl.on && Math.hypot(p.x - pl.x, p.y - pl.y) < 60) { G.drag = pl; SFX.click(); return; } }
-    if (G.phase === 3) { for (let i = G.germs.length - 1; i >= 0; i--) { const g = G.germs[i]; if (Math.hypot(p.x - g.x, p.y - g.y) < 70) { G.germs.splice(i, 1); G.caught++; SFX.splat(); hit(g.x, g.y, G.fl); particles(G.fx, g.x, g.y, 12, '#ffffff'); floater(G.fl, g.x, g.y - 50, 'Caught!', '#ffffff'); hud('👮 Step 3: Tap the germs! <b>' + G.caught + '</b> / 8'); if (G.caught >= 8) { G.phase = 4; hud('✨ The scab protects the cut while new skin grows...'); SFX.bell(); } return; } } }
+    if (G.phase === 2) { for (const pl of G.plates) if (!pl.on && Math.hypot(p.x - pl.x, p.y - pl.y) < 60 * TB) { G.drag = pl; SFX.click(); return; } }
+    if (G.phase === 3) { for (let i = G.germs.length - 1; i >= 0; i--) { const g = G.germs[i]; if (Math.hypot(p.x - g.x, p.y - g.y) < 70 * TB) { G.germs.splice(i, 1); G.caught++; SFX.splat(); hit(g.x, g.y, G.fl); particles(G.fx, g.x, g.y, 12, '#ffffff'); floater(G.fl, g.x, g.y - 50, 'Caught!', '#ffffff'); hud('👮 Step 3: Tap the germs! <b>' + G.caught + '</b> / 8'); if (G.caught >= 8) { G.phase = 4; hud('✨ The scab protects the cut while new skin grows...'); SFX.bell(); } return; } } }
   };
   G.move = p => { if (G.drag) { G.drag.x = p.x; G.drag.y = p.y; } };
   G.up = () => { const pl = G.drag; if (!pl) return; G.drag = null; if (Math.hypot(pl.x - CUT.x, pl.y - CUT.y) < 140) { pl.on = true; pl.x = CUT.x + rnd(-60, 60); pl.y = CUT.y + rnd(-60, 60); G.placed++; SFX.thump(.25); hit(); floater(G.fl, CUT.x, CUT.y - 120, 'Plugged!', '#ffe066'); hud('🟡 Step 2: Drag platelets onto the cut! <b>' + G.placed + '</b> / 6'); if (G.placed >= 6) { G.phase = 3; hud('👮 Step 3: Tap the germs! <b>0</b> / 8'); say('Now tap the germs! My team will catch them.', 'neutro'); } } else { pl.x = pl.hx; pl.y = pl.hy; } };
@@ -556,6 +568,10 @@ function printCert(name) {
   setTimeout(() => { window.print(); box.style.display = 'none'; }, 300);
 }
 window.__vf = { get GAME() { return GAME; }, startLevel, toMap, startFinal, afterGame, LEVELS, get STARS() { return STARS; } };
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+addEventListener('pointerdown', function fs() { removeEventListener('pointerdown', fs); const d = document.documentElement; if (COARSE && !matchMedia('(display-mode: standalone)').matches && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); }, { once: false });
 </script>
 </body>
 </html>
