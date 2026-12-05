@@ -149,8 +149,8 @@
 <script>
 'use strict';
 /* ---------- build flags ---------- */
-const FULL = true;
-const BUY_URL = '';
+const FULL = false;
+const BUY_URL = 'https://djanyo.gumroad.com/l/sqyjlv';
 const FREE_LEVELS = ['mouth', 'nose'];
 
 /* ---------- basics ---------- */
@@ -213,7 +213,7 @@ const SFX = {
 const SMP = {}, SMP_LAST = {};
 function loadSamples() { const a = ac(); if (!a || loadSamples.done) return; loadSamples.done = 1;
   for (const n of ['sneeze', 'burp', 'rumble', 'fart', 'brush', 'slime', 'carwash', 'cheer', 'fanfare', 'achieve', 'bubbles', 'whoosh'])
-    fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => SMP[n] = buf).catch(() => {}); }
+    (window.__SFXB && window.__SFXB[n] ? Promise.resolve(Uint8Array.from(atob(window.__SFXB[n]), c => c.charCodeAt(0)).buffer) : fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer())).then(b => a.decodeAudioData(b)).then(buf => SMP[n] = buf).catch(() => {}); }
 function playS(n, v = 1, dur = 0, gap = 0) {
   const a = AC, b = SMP[n]; if (!a || !b || !BUS) return false; const now = performance.now(); if (gap && now - (SMP_LAST[n] || 0) < gap) return true; SMP_LAST[n] = now;
   const src = a.createBufferSource(), g = a.createGain(); src.buffer = b; g.gain.value = v; src.connect(g); g.connect(BUS.sfx);
@@ -270,7 +270,7 @@ function talking(on) { for (const id of ['mapChar', 'lvChar']) { const e = $(id)
 // recorded voices (Flow) with speech-synthesis fallback
 const vnorm = t => t.replace(/<[^>]+>/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 let VOXN = null, VOXK = [], VOXA = null, VOXQ = 0;
-fetch('vox/manifest.json').then(r => r.json()).then(m => { VOXN = {}; for (const k in m) VOXN[vnorm(k)] = 'vox/' + m[k]; VOXK = Object.keys(VOXN).sort((a, b) => b.length - a.length); }).catch(() => {});
+(window.__VOXM ? Promise.resolve(window.__VOXM) : fetch('vox/manifest.json').then(r => r.json())).then(m => { VOXN = {}; for (const k in m) VOXN[vnorm(k)] = 'vox/' + m[k]; VOXK = Object.keys(VOXN).sort((a, b) => b.length - a.length); }).catch(() => {});
 function voxSeq(text) {
   if (!VOXN) return null; let n = vnorm(text); const seq = [];
   while (n) { const k = VOXK.find(k => n.startsWith(k)); if (!k) return null; seq.push(VOXN[k]); n = n.slice(k.length); }
