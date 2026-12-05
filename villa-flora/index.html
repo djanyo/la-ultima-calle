@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Villa Flora: Body Explorers</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2b1622; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+  body { font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+  #wrap { position: fixed; inset: 0; }
+  #stage { position: absolute; left: 0; top: 0; flex-shrink: 0; width: 1600px; height: 900px; transform-origin: 0 0; overflow: hidden; background: #f6ead8; border-radius: 8px; }
+  #cv { position: absolute; inset: 0; width: 1600px; height: 900px; z-index: 2; }
+  #hud { z-index: 3; } #panel { z-index: 4; } .round { z-index: 5; }
+  .scr { position: absolute; inset: 0; display: none; }
+  .scr.on { display: block; }
+  .bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+  .btn { position: absolute; font: 900 38px/1 "Trebuchet MS", system-ui, sans-serif; color: #fff; background: #e0407a; border: 6px solid #fff; border-radius: 60px; padding: 20px 46px; box-shadow: 0 8px 0 #9c1f50, 0 14px 24px rgba(0,0,0,.35); cursor: pointer; }
+  .btn:active { transform: translateY(6px); box-shadow: 0 2px 0 #9c1f50; }
+  .btn.green { background: #3fb35a; box-shadow: 0 8px 0 #22743a, 0 14px 24px rgba(0,0,0,.35); }
+  .btn.blue { background: #3b7fe0; box-shadow: 0 8px 0 #1f4c94, 0 14px 24px rgba(0,0,0,.35); }
+  .btn.small { font-size: 28px; padding: 14px 30px; border-width: 5px; }
+  .round { position: absolute; width: 84px; height: 84px; border-radius: 50%; background: rgba(255,255,255,.92); border: 5px solid #e0407a; font-size: 42px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,.3); }
+  .bubble { position: absolute; background: #fffdf7; border: 6px solid #3a2330; border-radius: 34px; padding: 26px 34px; font-size: 36px; line-height: 1.3; color: #3a2330; box-shadow: 0 10px 24px rgba(0,0,0,.3); }
+  .bubble b { color: #d12f6e; }
+  .bubble .who { font-weight: 900; color: #d12f6e; font-size: 28px; display: block; margin-bottom: 6px; }
+  .bubble:after { content: ""; position: absolute; left: -46px; bottom: 40px; border: 22px solid transparent; border-right: 30px solid #3a2330; }
+  .sprite { position: absolute; pointer-events: none; filter: drop-shadow(0 10px 10px rgba(0,0,0,.35)); }
+  #title h1 { position: absolute; left: 0; right: 0; top: 30px; margin: 0; text-align: center; font: 900 110px/1 "Trebuchet MS", system-ui, sans-serif; color: #fff; -webkit-text-stroke: 8px #b8195a; paint-order: stroke fill; text-shadow: 0 10px 0 #7a0f3b, 0 18px 30px rgba(0,0,0,.4); letter-spacing: 2px; }
+  #title h2 { position: absolute; left: 0; right: 0; top: 150px; margin: 0; text-align: center; font: 900 52px/1 "Trebuchet MS", system-ui, sans-serif; color: #ffe066; -webkit-text-stroke: 5px #7a0f3b; paint-order: stroke fill; }
+  .spot { position: absolute; transform: translate(-50%, -50%); cursor: pointer; }
+  .spot .dot { width: 54px; height: 54px; border-radius: 50%; background: rgba(224,64,122,.25); border: 6px solid #e0407a; box-shadow: 0 0 0 0 rgba(224,64,122,.6); animation: pulse 1.6s infinite; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  .spot.done .dot { border-color: #3fb35a; background: rgba(63,179,90,.3); animation: none; }
+  .spot.locked .dot { border-color: #8a7a80; background: rgba(120,110,115,.35); animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(224,64,122,.6); } 70% { box-shadow: 0 0 0 26px rgba(224,64,122,0); } 100% { box-shadow: 0 0 0 0 rgba(224,64,122,0); } }
+  .tag { position: absolute; background: #fffdf7; border: 5px solid #3a2330; border-radius: 22px; padding: 10px 20px; font: 900 32px/1.1 "Trebuchet MS", system-ui, sans-serif; color: #3a2330; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 12px rgba(0,0,0,.25); }
+  .tag small { display: block; font-size: 22px; color: #c0306a; font-weight: 700; }
+  .stars { color: #ffbf1f; -webkit-text-stroke: 2px #8a5a00; }
+  .line { position: absolute; height: 5px; background: #3a2330; transform-origin: 0 50%; border-radius: 3px; pointer-events: none; }
+  #hud { z-index: 3; position: absolute; left: 0; right: 0; top: 0; height: 100px; pointer-events: none; }
+  #hudTxt { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); background: rgba(255,253,247,.94); border: 5px solid #3a2330; border-radius: 30px; padding: 12px 30px; font: 900 34px/1.15 "Trebuchet MS", system-ui, sans-serif; color: #3a2330; white-space: nowrap; }
+  #panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1080px; background: #fffdf7; border: 8px solid #3a2330; border-radius: 40px; padding: 40px 50px 46px; box-shadow: 0 20px 50px rgba(0,0,0,.45); text-align: center; color: #3a2330; display: none; }
+  #panel h3 { margin: 0 0 14px; font: 900 54px/1.1 "Trebuchet MS", system-ui, sans-serif; color: #d12f6e; }
+  #panel p { margin: 0 0 18px; font-size: 36px; line-height: 1.35; }
+  #panel .opts { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }
+  #panel .opt { font: 800 36px/1.2 "Trebuchet MS", system-ui, sans-serif; padding: 20px 26px; border-radius: 26px; border: 5px solid #3a2330; background: #ffe9f1; color: #3a2330; cursor: pointer; }
+  #panel .opt.ok { background: #bff0c8; border-color: #22743a; }
+  #panel .opt.no { background: #ffd0d0; border-color: #a03030; opacity: .7; }
+  #panel .row { display: flex; gap: 26px; justify-content: center; margin-top: 26px; }
+  #panel .row .btn { position: static; }
+  #panel img.pic { width: 230px; float: left; margin: 0 26px 10px 0; }
+  #certName { font: 800 40px "Trebuchet MS", system-ui, sans-serif; padding: 14px 22px; border-radius: 20px; border: 5px solid #3a2330; width: 560px; text-align: center; }
+  #rotate { position: fixed; inset: 0; background: #2b1622; color: #fff; display: none; align-items: center; justify-content: center; flex-direction: column; font: 800 26px system-ui, sans-serif; text-align: center; padding: 30px; z-index: 9; }
+  #rotate .ph { font-size: 80px; animation: rot 1.8s infinite; }
+  @keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  @media print { body * { visibility: hidden; } #certPrint, #certPrint * { visibility: visible; } #certPrint { position: fixed; inset: 0; width: 100%; } }
+  #certPrint { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="cv" width="1600" height="900"></canvas>
+
+  <div id="title" class="scr on">
+    <div class="bg" style="background-image:url(art/vf_title.jpg)"></div>
+    <h1>VILLA FLORA</h1>
+    <h2>Body Explorers</h2>
+    <div class="btn green" id="bPlay" style="left:610px;top:720px">▶ PLAY</div>
+    <div id="demoTag" style="position:absolute;right:30px;bottom:24px;font:800 26px system-ui;color:#fff;text-shadow:0 2px 6px #000"></div>
+  </div>
+
+  <div id="map" class="scr">
+    <div class="bg" style="background-image:url(art/vf_map.jpg)"></div>
+    <div id="mapLayer"></div>
+    <img class="sprite" src="art/colin.png" style="left:40px;bottom:-20px;height:330px" alt="">
+    <div class="bubble" id="mapBubble" style="left:290px;bottom:36px;width:330px;font-size:30px"></div>
+    <div class="btn small blue" id="bFinal" style="right:40px;bottom:40px;display:none">🏆 Final mission</div>
+  </div>
+
+  <div id="level" class="scr">
+    <div class="bg" id="lvBg"></div>
+    <img class="sprite" id="lvChar" src="art/colin.png" style="left:40px;bottom:-10px;height:380px" alt="">
+    <div class="bubble" id="lvBubble" style="left:330px;bottom:200px;width:780px"></div>
+    <div class="btn green" id="lvGo" style="left:1180px;top:740px">Let's go! ▶</div>
+  </div>
+
+  <div id="hud"><div id="hudTxt" style="display:none"></div></div>
+  <div id="panel"></div>
+  <div class="round" id="bSound" style="right:22px;top:22px" title="Sound">🔊</div>
+  <div class="round" id="bHome" style="left:22px;top:22px;display:none" title="Map">🗺️</div>
+</div></div>
+<div id="rotate"><div class="ph">📱</div><p>Turn your phone sideways to play!</p></div>
+<div id="certPrint"></div>
+
+<script>
+'use strict';
+/* ---------- build flags ---------- */
+const FULL = true;
+const BUY_URL = '';
+const FREE_LEVELS = ['mouth', 'nose'];
+
+/* ---------- basics ---------- */
+const $ = id => document.getElementById(id);
+const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const W = 1600, H = 900;
+let SCALE = 1, OX = 0, OY = 0;
+function fit() {
+  const vw = innerWidth, vh = innerHeight;
+  SCALE = Math.min(vw / W, vh / H); OX = (vw - W * SCALE) / 2; OY = (vh - H * SCALE) / 2;
+  stage.style.transform = `translate(${OX}px, ${OY}px) scale(${SCALE})`;
+  const portrait = vh > vw && Math.min(vw, vh) < 700;
+  $('rotate').style.display = portrait ? 'flex' : 'none';
+}
+addEventListener('resize', fit); fit();
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const store = { get(k, d) { try { const v = localStorage.getItem('vf_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('vf_' + k, JSON.stringify(v)); } catch (e) {} } };
+const IMG = {}; ['vf_mouth', 'vf_mutans', 'vf_nose', 'vf_stomach', 'vf_intestine', 'vf_kidneys', 'vf_skin', 'vf_map', 'vf_end', 'colin', 'neutro', 'macro', 'lacto', 'estafi', 'estrepi'].forEach(n => { const i = new Image(); i.src = 'art/' + n + (n.startsWith('vf_') ? '.jpg' : '.png'); IMG[n] = i; });
+
+/* ---------- sound ---------- */
+let SOUND = store.get('sound', true), AC = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function tone(f, d, type = 'sine', v = .2, slide = 0) { if (!SOUND) return; const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, a.currentTime); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), a.currentTime + d); g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + d); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + d + .02); }
+function noise(d, v = .15, hp = 800) { if (!SOUND) return; const a = ac(); if (!a) return; const b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'highpass'; f.frequency.value = hp; g.gain.value = v; s.buffer = b; s.connect(f); f.connect(g); g.connect(a.destination); s.start(); }
+const SFX = {
+  pop() { tone(rnd(500, 700), .12, 'triangle', .25, 500); },
+  good() { tone(660, .12, 'triangle', .22); setTimeout(() => tone(990, .18, 'triangle', .22), 90); },
+  bad() { tone(220, .25, 'sawtooth', .12, -80); },
+  splat() { noise(.18, .2, 300); tone(160, .2, 'sine', .2, -90); },
+  brush() { noise(.07, .07, 2500); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .22), i * 120)); },
+  click() { tone(880, .06, 'square', .08); },
+  fart() { if (!SOUND) return; const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(), l = a.createOscillator(), lg = a.createGain(); o.type = 'sawtooth'; o.frequency.value = 90; l.frequency.value = 28; lg.gain.value = 30; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(.22, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .9); o.connect(g); g.connect(a.destination); o.start(); l.start(); o.stop(a.currentTime + .95); l.stop(a.currentTime + .95); },
+  rumble() { tone(70, .9, 'sawtooth', .12, -20); },
+  bell() { tone(1320, .5, 'sine', .15); },
+};
+$('bSound').onclick = () => { SOUND = !SOUND; store.set('sound', SOUND); $('bSound').textContent = SOUND ? '🔊' : '🔇'; if (!SOUND) speechSynthesis && speechSynthesis.cancel(); };
+$('bSound').textContent = SOUND ? '🔊' : '🔇';
+
+/* ---------- voice (device text-to-speech, English) ---------- */
+let VOICE = null;
+function pickVoice() { const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || []; const en = vs.filter(v => /^en[-_]/i.test(v.lang)); VOICE = en.find(v => /Samantha|Google US English|Jenny|Aria|Ava|Allison|Zira/i.test(v.name)) || en.find(v => /en[-_]US/i.test(v.lang)) || en[0] || null; }
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text, who = 'colin') {
+  if (!SOUND || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, '').replace(/[🦠🪥🦷👃🤧🍎💨💧🩹⭐🏆🎉✨🧽]/gu, '')); u.lang = 'en-US'; if (VOICE) u.voice = VOICE; u.rate = .95; u.pitch = who === 'colin' ? 1.25 : who === 'neutro' ? .8 : 1.05; speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* ---------- content ---------- */
+const LEVELS = {
+  mouth: { name: 'Mouth & Teeth', icon: '🦷', x: 801, y: 266, tag: [1010, 220], bg: 'vf_mutans', who: 'colin',
+    intro: ['Welcome to the <b>mouth</b>! Teeth chop and crunch your food.', 'Uh-oh! <b>Sugar bugs</b> are having a party on the teeth. They love sugar!', 'Grab the toothbrush and <b>scrub them away!</b>'],
+    fact: ['Brush twice a day!', 'Sugar bugs are bacteria. They eat sugar and make <b>acid</b> that can make little holes in teeth, called <b>cavities</b>. Brush for <b>two minutes</b>, morning and night!'],
+    quiz: [['How long should you brush your teeth?', ['Two minutes', 'Ten seconds', 'One hour']], ['What do sugar bugs make that can hurt teeth?', ['Acid', 'Bubbles', 'Music']], ['How many times a day should you brush?', ['Twice', 'Once a week', 'Never']]] },
+  nose: { name: 'Nose', icon: '👃', x: 796, y: 224, tag: [520, 160], bg: 'vf_nose', who: 'colin',
+    intro: ['This is the <b>nose</b>! You breathe air in through here.', 'Dust and germs are flying in! The nose has a secret weapon: sticky <b>snot</b>!', 'Tap the germs and dust to <b>trap them in slime!</b>'],
+    fact: ['Snot is a superhero!', 'Your nose makes <b>mucus</b> (snot) every day. It is sticky, so it traps dust and germs. Tiny <b>nose hairs</b> help too. Blow your nose and sneeze into your <b>elbow</b>!'],
+    quiz: [['What does snot do?', ['Traps dust and germs', 'Makes you taller', 'Colors your hair']], ['Where should you sneeze?', ['Into your elbow', 'Into your hands', 'On a friend']], ['What else helps clean the air in your nose?', ['Tiny nose hairs', 'Your teeth', 'Your toenails']]] },
+  stomach: { name: 'Stomach', icon: '🍎', x: 835, y: 470, tag: [1010, 410], bg: 'vf_stomach', who: 'colin',
+    intro: ['We are in the <b>stomach</b>, a stretchy bag made of muscle.', 'It is empty, so it <b>rumbles</b>! The hunger messenger tells your <b>brain</b>: time to eat!', 'Drag food into the stomach. Then <b>squeeze</b> to mix it!'],
+    fact: ['Why does your tummy rumble?', 'Your stomach <b>muscles squeeze</b> to mix food with strong <b>stomach juices</b>. When it is empty, the squeezing moves air and juice around: grrrrumble! The juices turn food into a soft mush.'],
+    quiz: [['Why does your tummy rumble?', ['Muscles squeeze air and juices', 'A lion lives there', 'You swallowed a drum']], ['What do stomach juices do to food?', ['Turn it into mush', 'Make it blue', 'Make it freeze']], ['When your stomach is empty, who gets the message that you are hungry?', ['Your brain', 'Your elbow', 'Your shoes']]] },
+  gut: { name: 'Intestines', icon: '🦠', x: 800, y: 580, tag: [520, 540], bg: 'vf_intestine', who: 'colin',
+    intro: ['Welcome home! <b>Villa Flora</b> is in the <b>intestines</b>.', 'Trillions of good bacteria live here, like my friend <b>Bífido</b> the chef.', 'Good bacteria love <b>fiber</b>! Send fiber foods to Bífido!'],
+    fact: ['Why do we fart?', 'Good gut bacteria eat <b>fiber</b> from fruit, vegetables, beans and oats. While they eat, they make <b>gas</b>. The gas has to come out... and that is a <b>fart</b>! Pffft!'],
+    quiz: [['What do good gut bacteria love to eat?', ['Fiber', 'Candy', 'Plastic']], ['Which food has lots of fiber?', ['Beans', 'Soda', 'Butter']], ['Why do we fart?', ['Gut bacteria make gas', 'Ghosts', 'Too much talking']]] },
+  kidneys: { name: 'Kidneys & Bladder', icon: '💧', x: 797, y: 680, tag: [1010, 620], bg: 'vf_kidneys', who: 'colin',
+    intro: ['This is the <b>kidney car wash</b>! Your two kidneys clean your <b>blood</b>.', 'Yellow <b>waste</b> is riding on the blood cells. The kidneys wash it out.', 'Tap the waste to send it to the <b>bladder</b>. Do not tap the red blood cells!'],
+    fact: ['Where does the water go?', 'You have <b>two kidneys</b>, each about as big as your fist. They clean your blood and turn waste and extra water into <b>pee</b>. Pee waits in the <b>bladder</b> until you go to the bathroom. Drink water!'],
+    quiz: [['How many kidneys do most people have?', ['Two', 'Ten', 'None']], ['What do your kidneys make?', ['Pee', 'Tears', 'Hair']], ['Where does pee wait until you go to the bathroom?', ['In the bladder', 'In the stomach', 'In the nose']]] },
+  skin: { name: 'Skin', icon: '🩹', x: 890, y: 840, tag: [1060, 790], bg: 'vf_skin', who: 'neutro',
+    intro: ['Sergeant Neutro here! Your <b>skin</b> is a wall that protects your body.', 'Oh no, a <b>cut</b>! First we wash it, then <b>platelets</b> plug the hole.', 'Then my team, the <b>white blood cells</b>, catch the germs!'],
+    fact: ['A scab is a natural bandage!', '<b>Platelets</b> stick together to plug a cut. They make a <b>scab</b> that keeps germs out while new skin grows. <b>White blood cells</b> fight the germs. Wash the cut, put on a bandage, and do not pick the scab!'],
+    quiz: [['What plugs a cut first?', ['Platelets', 'Pizza', 'Raindrops']], ['What is a scab?', ['A natural bandage', 'A bug', 'A baby tooth']], ['What should you do with a scab?', ['Leave it alone to heal', 'Pick it off', 'Paint it green']]] },
+};
+const ORDER = ['mouth', 'nose', 'stomach', 'gut', 'kidneys', 'skin'];
+const NAMES = { colin: 'Colin', neutro: 'Sergeant Neutro' };
+const playable = k => FULL || FREE_LEVELS.includes(k);
+let STARS = store.get('stars', {});
+
+/* ---------- screens ---------- */
+let SCREEN = 'title', GAME = null, raf = 0;
+function show(id) { ['title', 'map', 'level'].forEach(s => $(s).classList.toggle('on', s === id)); SCREEN = id; $('bHome').style.display = (id === 'title' || id === 'map') ? 'none' : 'flex'; }
+function hud(t) { const h = $('hudTxt'); if (!t) { h.style.display = 'none'; return; } h.style.display = 'block'; h.innerHTML = t; }
+function panel(html) { const p = $('panel'); if (!html) { p.style.display = 'none'; p.innerHTML = ''; return p; } p.innerHTML = html; p.style.display = 'block'; return p; }
+$('bPlay').onclick = () => { ac(); SFX.click(); toMap(); };
+$('bHome').onclick = () => { SFX.click(); stopGame(); toMap(); };
+$('demoTag').textContent = FULL ? '' : 'Free demo · 2 of 6 body parts';
+
+function toMap() {
+  stopGame(); panel(null); hud(null); show('map');
+  const L = $('mapLayer'); L.innerHTML = '';
+  let done = 0;
+  for (const k of ORDER) {
+    const lv = LEVELS[k], st = STARS[k] || 0; if (st) done++;
+    const ok = playable(k);
+    const [tx, ty] = lv.tag;
+    const line = document.createElement('div'); line.className = 'line';
+    const ax = lv.x, ay = lv.y, bx = tx + (tx < lv.x ? 230 : 0), by = ty + 30;
+    line.style.left = ax + 'px'; line.style.top = ay + 'px'; line.style.width = Math.hypot(bx - ax, by - ay) + 'px'; line.style.transform = `rotate(${Math.atan2(by - ay, bx - ax)}rad)`;
+    L.appendChild(line);
+    const s = document.createElement('div'); s.className = 'spot' + (st ? ' done' : '') + (ok ? '' : ' locked'); s.style.left = lv.x + 'px'; s.style.top = lv.y + 'px';
+    s.innerHTML = '<div class="dot">' + (ok ? '' : '🔒') + '</div>'; L.appendChild(s);
+    const t = document.createElement('div'); t.className = 'tag'; t.style.left = tx + 'px'; t.style.top = ty + 'px';
+    t.innerHTML = lv.icon + ' ' + lv.name + '<small>' + (ok ? (st ? '<span class="stars">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span>' : 'Tap to explore!') : '🔒 Full version') + '</small>';
+    L.appendChild(t);
+    const go = () => { SFX.click(); if (ok) startLevel(k); else buyPanel(); };
+    s.onclick = go; t.onclick = go;
+  }
+  const all = ORDER.every(k => STARS[k]);
+  $('bFinal').style.display = all ? 'block' : 'none';
+  const msg = all ? 'You explored the whole body! Ready for the <b>final mission</b>?' : done ? 'Great job, explorer! Pick another body part.' : 'Hi! I am <b>Colin</b>. Let\'s explore the body! Tap a body part.';
+  $('mapBubble').innerHTML = msg; say(msg);
+}
+$('bFinal').onclick = () => { SFX.click(); startFinal(); };
+
+function buyPanel() {
+  const p = panel(`<h3>🔒 Full version</h3><p>The free demo has the <b>mouth</b> and the <b>nose</b>.<br>The full game adds the stomach, intestines, kidneys, skin, the final mission and a printable explorer certificate!</p><div class="row">${BUY_URL ? '<div class="btn green" id="pBuy">Get the full game</div>' : ''}<div class="btn blue" id="pBack">Back</div></div>`);
+  if (BUY_URL) $('pBuy').onclick = () => window.open(BUY_URL, '_blank', 'noopener');
+  $('pBack').onclick = () => { SFX.click(); panel(null); };
+}
+
+/* ---------- level flow: intro -> game -> fact -> quiz -> stars ---------- */
+let CUR = null;
+function startLevel(k) {
+  stopGame(); CUR = k; const lv = LEVELS[k]; show('level'); panel(null); hud(null);
+  $('lvBg').style.backgroundImage = `url(art/${lv.bg}.jpg)`;
+  $('lvChar').src = 'art/' + lv.who + '.png'; $('lvChar').style.display = 'block'; $('lvBubble').style.display = 'block'; $('lvGo').style.display = 'block';
+  let i = 0;
+  const step = () => { const t = lv.intro[i]; $('lvBubble').innerHTML = '<span class="who">' + NAMES[lv.who] + '</span>' + t; say(t, lv.who); $('lvGo').textContent = i < lv.intro.length - 1 ? 'Next ▶' : "Let's go! ▶"; };
+  step();
+  $('lvGo').onclick = () => { SFX.click(); i++; if (i < lv.intro.length) step(); else { $('lvChar').style.display = 'none'; $('lvBubble').style.display = 'none'; $('lvGo').style.display = 'none'; runGame(k); } };
+}
+function afterGame() {
+  stopGame(); hud(null); const lv = LEVELS[CUR]; SFX.win(); ['lvChar', 'lvBubble', 'lvGo'].forEach(id => $(id).style.display = 'none');
+  panel(`<h3>✨ ${lv.fact[0]}</h3><img class="pic" src="art/${lv.who}.png" alt=""><p style="text-align:left">${lv.fact[1]}</p><div style="clear:both"></div><div class="row"><div class="btn green" id="pNext">Quiz time! ▶</div></div>`);
+  say(lv.fact[0] + '. ' + lv.fact[1], lv.who);
+  $('pNext').onclick = () => { SFX.click(); quiz(0, 0); };
+}
+function quiz(n, score) {
+  const lv = LEVELS[CUR];
+  if (n >= lv.quiz.length) return finishLevel(score);
+  const [q, opts] = lv.quiz[n]; const order = opts.map((o, i) => i).sort(() => Math.random() - .5);
+  const p = panel(`<h3>Question ${n + 1} of 3</h3><p>${q}</p><div class="opts">${order.map(i => `<div class="opt" data-i="${i}">${opts[i]}</div>`).join('')}</div>`);
+  say(q + ' ' + order.map(i => opts[i]).join('? ') + '?', 'colin');
+  let first = true;
+  p.querySelectorAll('.opt').forEach(el => el.onclick = () => {
+    const i = +el.dataset.i;
+    if (i === 0) { el.classList.add('ok'); SFX.good(); const pts = first ? 1 : 0; say(first ? 'Yes! Great job!' : 'That\'s right!'); setTimeout(() => quiz(n + 1, score + pts), 1300); p.querySelectorAll('.opt').forEach(o => o.onclick = null); }
+    else { el.classList.add('no'); SFX.bad(); first = false; say('Not quite. Try again!'); }
+  });
+}
+function finishLevel(score) {
+  const stars = Math.max(1, score); STARS[CUR] = Math.max(STARS[CUR] || 0, stars); store.set('stars', STARS); SFX.win();
+  panel(`<h3>${LEVELS[CUR].icon} ${LEVELS[CUR].name} explored!</h3><p style="font-size:110px;margin:6px 0" class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p><p>${stars === 3 ? 'Perfect! You are a body expert!' : 'Well done! Play again to win all 3 stars.'}</p><div class="row"><div class="btn blue" id="pAgain">↺ Play again</div><div class="btn green" id="pMap">🗺️ Map</div></div>`);
+  say(stars === 3 ? 'Perfect! Three stars!' : 'Well done!');
+  $('pAgain').onclick = () => { SFX.click(); startLevel(CUR); };
+  $('pMap').onclick = () => { SFX.click(); toMap(); };
+}
+
+/* ---------- mini-game engine ---------- */
+const PTR = { x: 0, y: 0, down: false };
+function toStage(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+cv.addEventListener('pointerdown', e => { const p = toStage(e); PTR.x = p.x; PTR.y = p.y; PTR.down = true; if (GAME && GAME.down) GAME.down(p); });
+addEventListener('pointermove', e => { if (!GAME) return; const p = toStage(e); PTR.x = p.x; PTR.y = p.y; if (GAME.move) GAME.move(p); });
+addEventListener('pointerup', e => { PTR.down = false; if (GAME && GAME.up) GAME.up(toStage(e)); });
+function stopGame() { if (raf) cancelAnimationFrame(raf); raf = 0; GAME = null; ctx.clearRect(0, 0, W, H); cv.style.pointerEvents = 'none'; }
+function runGame(k) {
+  GAME = MAKE[k](); cv.style.pointerEvents = 'auto'; let last = performance.now();
+  const loop = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (!GAME) return; GAME.t = (GAME.t || 0) + dt; GAME.update(dt); ctx.clearRect(0, 0, W, H); GAME.draw(ctx); raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+}
+cv.style.pointerEvents = 'none';
+function drawBg(c, name, dim = 0) { const i = IMG[name]; if (i.complete && i.naturalWidth) c.drawImage(i, 0, 0, W, H); if (dim) { c.fillStyle = `rgba(0,0,0,${dim})`; c.fillRect(0, 0, W, H); } }
+function face(c, x, y, r, mood = 0) { // big round eyes like Villa Flora
+  c.fillStyle = '#fff'; c.strokeStyle = '#2a1520'; c.lineWidth = r * .08;
+  for (const s of [-1, 1]) { c.beginPath(); c.arc(x + s * r * .34, y - r * .12, r * .3, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#111'; c.beginPath(); c.arc(x + s * r * .3, y - r * .08, r * .09, 0, 7); c.fill(); c.fillStyle = '#fff'; }
+  c.beginPath(); if (mood > 0) c.arc(x, y + r * .25, r * .28, .15 * Math.PI, .85 * Math.PI); else if (mood < 0) c.arc(x, y + r * .55, r * .22, 1.15 * Math.PI, 1.85 * Math.PI); else { c.moveTo(x - r * .18, y + r * .35); c.lineTo(x + r * .18, y + r * .35); } c.stroke();
+}
+function sugarBug(c, x, y, s, t, hp) { // purple chain of 4 balls with sunglasses
+  c.save(); c.translate(x, y); c.scale(s, s); c.globalAlpha = clamp(hp, .25, 1);
+  const wob = Math.sin(t * 8) * 4;
+  for (let i = 3; i >= 0; i--) { c.fillStyle = i ? '#7b4fc9' : '#8f62de'; c.strokeStyle = '#2a1840'; c.lineWidth = 4; c.beginPath(); c.arc(i * 26 - 39, (i % 2 ? 6 : -6) + (i ? 0 : wob * .3), 24, 0, 7); c.fill(); c.stroke(); }
+  c.fillStyle = '#111'; c.beginPath(); c.moveTo(-62, -14); c.lineTo(-40, -6); c.lineTo(-18, -14); c.lineTo(-26, 2); c.lineTo(-50, 2); c.closePath(); c.fill();
+  c.strokeStyle = '#2a1840'; c.lineWidth = 3; c.beginPath(); c.arc(-40, 8, 9, .1 * Math.PI, .9 * Math.PI); c.stroke();
+  c.restore();
+}
+function germ(c, x, y, r, t, col = '#6cc04a', hat = false) {
+  c.save(); c.translate(x, y); c.rotate(Math.sin(t * 3 + x) * .2);
+  c.fillStyle = col; c.strokeStyle = '#21401a'; c.lineWidth = 4;
+  c.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, rr = i % 2 ? r : r * 1.22; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke();
+  face(c, 0, 0, r * .9, 1);
+  if (hat) { c.fillStyle = '#d33'; c.beginPath(); c.arc(0, -r * .7, r * .6, Math.PI, 0); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -r * 1.35, r * .2, 0, 7); c.fill(); }
+  c.restore();
+}
+function dust(c, x, y, r, t) { c.save(); c.translate(x, y); c.rotate(t); c.fillStyle = '#b9ada6'; c.strokeStyle = '#6d625c'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; c.arc(Math.cos(a) * r * .55, Math.sin(a) * r * .55, r * .5, 0, 7); } c.fill(); c.restore(); }
+function sprite(c, n, x, y, h, flip = false) { const i = IMG[n]; if (!i.complete || !i.naturalWidth) return; const w = h * i.naturalWidth / i.naturalHeight; c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.drawImage(i, -w / 2, -h, w, h); c.restore(); }
+function bar(c, x, y, w, v, col, label) { c.fillStyle = 'rgba(255,253,247,.92)'; c.strokeStyle = '#3a2330'; c.lineWidth = 5; c.beginPath(); c.roundRect(x, y, w, 44, 22); c.fill(); c.stroke(); c.fillStyle = col; c.beginPath(); c.roundRect(x + 6, y + 6, Math.max(0, (w - 12) * clamp(v, 0, 1)), 32, 16); c.fill(); if (label) { c.fillStyle = '#3a2330'; c.font = '900 26px Trebuchet MS, system-ui'; c.textAlign = 'center'; c.fillText(label, x + w / 2, y + 31); } }
+function floater(list, x, y, txt, col = '#fff') { list.push({ x, y, txt, col, t: 0 }); }
+function drawFloaters(c, list, dt) { for (let i = list.length - 1; i >= 0; i--) { const f = list[i]; f.t += dt; f.y -= 70 * dt; if (f.t > 1) { list.splice(i, 1); continue; } c.globalAlpha = 1 - f.t; c.font = '900 40px Trebuchet MS, system-ui'; c.textAlign = 'center'; c.lineWidth = 7; c.strokeStyle = '#3a2330'; c.strokeText(f.txt, f.x, f.y); c.fillStyle = f.col; c.fillText(f.txt, f.x, f.y); c.globalAlpha = 1; } }
+function particles(list, x, y, n, col, sp = 260, sz = 10) { for (let i = 0; i < n; i++) { const a = rnd(0, 7), v = rnd(sp * .3, sp); list.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, r: rnd(sz * .5, sz), col, life: rnd(.5, 1) }); } }
+function drawParticles(c, list, dt, g = 500) { for (let i = list.length - 1; i >= 0; i--) { const p = list[i]; p.life -= dt; if (p.life <= 0) { list.splice(i, 1); continue; } p.vy += g * dt; p.x += p.vx * dt; p.y += p.vy * dt; c.globalAlpha = clamp(p.life * 1.5, 0, 1); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); c.globalAlpha = 1; } }
+
+const MAKE = {};
+/* 1. MOUTH: scrub the sugar bugs off the teeth */
+MAKE.mouth = () => {
+  const teeth = []; for (let i = 0; i < 6; i++) teeth.push({ x: 245 + i * 222, y: 520, w: 200, h: 300 });
+  const G = { bugs: [], cleaned: 0, goal: 12, spawn: 0, fx: [], fl: [], brushT: 0 };
+  const addBug = () => { const tt = teeth[Math.floor(Math.random() * teeth.length)]; G.bugs.push({ x: tt.x + rnd(-45, 45), y: tt.y + rnd(-60, 90), hp: 1, s: rnd(.8, 1.05), t: rnd(0, 5) }); };
+  for (let i = 0; i < 5; i++) addBug();
+  hud('🪥 Scrub away the sugar bugs! <b>0</b> / ' + G.goal);
+  G.update = dt => {
+    G.spawn -= dt; if (G.spawn < 0 && G.bugs.length < 6 && G.cleaned + G.bugs.length < G.goal) { addBug(); G.spawn = 1.1; }
+    if (PTR.down) { for (const b of G.bugs) if (Math.hypot(PTR.x - b.x, PTR.y - b.y) < 85) { b.hp -= dt * 1.6; G.brushT -= dt; if (G.brushT < 0) { SFX.brush(); G.brushT = .09; particles(G.fx, PTR.x + rnd(-30, 30), PTR.y + rnd(-20, 20), 2, '#ffffff', 120, 14); } } }
+    for (let i = G.bugs.length - 1; i >= 0; i--) { const b = G.bugs[i]; b.t += dt; if (b.hp <= 0) { G.bugs.splice(i, 1); G.cleaned++; SFX.pop(); particles(G.fx, b.x, b.y, 14, '#bde7ff', 300, 12); floater(G.fl, b.x, b.y - 40, 'Sparkly!', '#bde7ff'); hud('🪥 Scrub away the sugar bugs! <b>' + G.cleaned + '</b> / ' + G.goal); if (G.cleaned >= G.goal && !G.end) { G.end = 1; setTimeout(afterGame, 900); } } }
+  };
+  G.draw = c => {
+    drawBg(c, 'vf_mouth', .5);
+    c.fillStyle = '#e8778f'; c.strokeStyle = '#7a2b3e'; c.lineWidth = 8; c.beginPath(); c.roundRect(70, 230, 1460, 170, 80); c.fill(); c.stroke();
+    for (const t of teeth) { const x0 = t.x - t.w / 2, y0 = t.y - t.h / 2 - 20; c.fillStyle = '#fffdf3'; c.strokeStyle = '#4b3a3a'; c.lineWidth = 7; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + t.w, y0); c.lineTo(x0 + t.w, y0 + t.h * .7); c.quadraticCurveTo(x0 + t.w, y0 + t.h, x0 + t.w * .75, y0 + t.h); c.quadraticCurveTo(x0 + t.w / 2, y0 + t.h * .86, x0 + t.w * .25, y0 + t.h); c.quadraticCurveTo(x0, y0 + t.h, x0, y0 + t.h * .7); c.closePath(); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(x0 + 45, y0 + 70, 16, 40, -.2, 0, 7); c.fill(); }
+    c.fillStyle = '#e8778f'; c.beginPath(); c.roundRect(70, 230, 1460, 120, 60); c.fill();
+    for (const b of G.bugs) sugarBug(c, b.x, b.y, b.s, b.t, b.hp);
+    drawParticles(c, G.fx, 1 / 60, 150); drawFloaters(c, G.fl, 1 / 60);
+    // toothbrush follows the finger
+    c.save(); c.translate(PTR.x, PTR.y); c.rotate(-.5); c.fillStyle = '#3b7fe0'; c.strokeStyle = '#1f3c6e'; c.lineWidth = 5; c.beginPath(); c.roundRect(20, -16, 230, 32, 16); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-60, -34, 90, 34, 8); c.fill(); c.stroke(); c.fillStyle = '#7fd4ff'; for (let i = 0; i < 6; i++) c.fillRect(-55 + i * 14, -34, 8, 30); c.restore();
+  };
+  return G;
+};
+/* 2. NOSE: tap dust and germs to trap them in snot */
+MAKE.nose = () => {
+  const G = { things: [], caught: 0, goal: 15, spawn: 0, fx: [], fl: [], blobs: [] };
+  hud('🤧 Tap germs and dust to trap them! <b>0</b> / ' + G.goal);
+  G.update = dt => {
+    G.spawn -= dt; if (G.spawn < 0) { G.spawn = rnd(.6, 1.1); const germy = Math.random() < .55; G.things.push({ x: 1650, y: rnd(150, 700), vx: -rnd(150, 260), vy: rnd(-40, 40), r: germy ? rnd(34, 44) : rnd(26, 36), germ: germy, t: 0, hat: germy && Math.random() < .3 }); }
+    for (let i = G.things.length - 1; i >= 0; i--) { const o = G.things[i]; o.t += dt; o.x += o.vx * dt; o.y += o.vy * dt + Math.sin(o.t * 3) * 30 * dt; if (o.x < -80) G.things.splice(i, 1); }
+    for (let i = G.blobs.length - 1; i >= 0; i--) { const b = G.blobs[i]; b.vy += 300 * dt; b.y += b.vy * dt; if (b.y > 960) G.blobs.splice(i, 1); }
+  };
+  G.down = p => {
+    for (let i = G.things.length - 1; i >= 0; i--) { const o = G.things[i]; if (Math.hypot(p.x - o.x, p.y - o.y) < o.r + 40) { G.things.splice(i, 1); G.blobs.push({ x: o.x, y: o.y, vy: 0, r: o.r + 18, germ: o.germ, t: 0, hat: o.hat }); G.caught++; SFX.splat(); particles(G.fx, o.x, o.y, 12, '#8be04a', 260, 12); floater(G.fl, o.x, o.y - 50, o.germ ? 'Gotcha!' : 'Stuck!', '#b6ff7a'); hud('🤧 Tap germs and dust to trap them! <b>' + G.caught + '</b> / ' + G.goal); if (G.caught >= G.goal && !G.end) { G.end = 1; setTimeout(afterGame, 900); } return; } }
+  };
+  G.draw = c => {
+    drawBg(c, 'vf_nose');
+    for (const o of G.things) o.germ ? germ(c, o.x, o.y, o.r, o.t, '#6cc04a', o.hat) : dust(c, o.x, o.y, o.r, o.t);
+    for (const b of G.blobs) { b.germ ? germ(c, b.x, b.y, b.r - 18, b.t, '#6cc04a', b.hat) : dust(c, b.x, b.y, b.r - 18, 0); c.fillStyle = 'rgba(140,220,70,.6)'; c.strokeStyle = 'rgba(60,120,30,.8)'; c.lineWidth = 4; c.beginPath(); c.ellipse(b.x, b.y, b.r, b.r * 1.1, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(b.x - b.r * .35, b.y - b.r * .4, b.r * .2, b.r * .12, -.6, 0, 7); c.fill(); }
+    drawParticles(c, G.fx, 1 / 60); drawFloaters(c, G.fl, 1 / 60);
+  };
+  return G;
+};
+/* 3. STOMACH: drag food in, then squeeze in rhythm */
+MAKE.stomach = () => {
+  const FOODS = ['🍎', '🍞', '🥕', '🍌', '🍚', '🥛'];
+  const S = { x: 1060, y: 470, r: 230 };
+  const G = { phase: 1, foods: FOODS.map((f, i) => ({ f, x: 170 + i * 150, y: 800, hx: 170 + i * 150, hy: 800, in: false })), drag: null, fed: 0, mix: 0, ring: 1, fx: [], fl: [], squash: 0, rumbleT: 0 };
+  hud('🍎 Drag the food into the stomach! <b>0</b> / 6');
+  G.down = p => {
+    if (G.phase === 1) { for (const f of G.foods) if (!f.in && Math.hypot(p.x - f.x, p.y - f.y) < 70) { G.drag = f; SFX.click(); return; } }
+    else if (G.phase === 2) { const d = Math.abs(G.ring - .5); if (d < .14) { G.mix++; G.squash = 1; SFX.rumble(); particles(G.fx, S.x + rnd(-120, 120), S.y + rnd(-60, 60), 10, '#b8d64a', 260, 14); floater(G.fl, S.x, S.y - 260, d < .06 ? 'Perfect squeeze!' : 'Squeeze!', '#ffe066'); hud('💪 Tap when the circle fits the stomach! <b>' + G.mix + '</b> / 6'); G.ring = 1.15; if (G.mix >= 6 && !G.end) { G.end = 1; setTimeout(afterGame, 1100); } } else { SFX.bad(); floater(G.fl, S.x, S.y - 260, 'Wait for it...', '#fff'); } }
+  };
+  G.move = p => { if (G.drag) { G.drag.x = p.x; G.drag.y = p.y; } };
+  G.up = () => { const f = G.drag; if (!f) return; G.drag = null; if (Math.hypot(f.x - S.x, f.y - S.y) < S.r) { f.in = true; f.x = S.x + rnd(-110, 110); f.y = S.y + rnd(-60, 80); G.fed++; SFX.good(); floater(G.fl, S.x, S.y - 200, 'Yum!', '#ffe066'); hud('🍎 Drag the food into the stomach! <b>' + G.fed + '</b> / 6'); if (G.fed >= 6) { G.phase = 2; hud('💪 Tap when the circle fits the stomach! <b>0</b> / 6'); say('Now squeeze! Tap when the circle fits the stomach.'); } } else { f.x = f.hx; f.y = f.hy; } };
+  G.update = dt => {
+    if (G.phase === 1) { G.rumbleT -= dt; if (G.rumbleT < 0) { G.rumbleT = 2.5; SFX.rumble(); G.squash = .6; } }
+    if (G.phase === 2) { G.ring -= dt * .55; if (G.ring < .15) G.ring = 1.15; }
+    G.squash = Math.max(0, G.squash - dt * 2.5);
+  };
+  G.draw = c => {
+    drawBg(c, 'vf_stomach', .1);
+    const sq = 1 - G.squash * .12;
+    c.save(); c.translate(S.x, S.y); c.scale(1 / sq, sq);
+    const mixK = G.mix / 6; c.fillStyle = `rgba(${200 - mixK * 30},${150 + mixK * 40},${120 - mixK * 60},.55)`; c.strokeStyle = '#7a2b3e'; c.lineWidth = 10; c.beginPath(); c.ellipse(0, 0, S.r, S.r * .78, 0, 0, 7); c.fill(); c.stroke();
+    c.restore();
+    for (const f of G.foods) if (f.in) { c.globalAlpha = 1 - G.mix / 7; c.font = '84px serif'; c.textAlign = 'center'; c.fillText(f.f, f.x + Math.sin(G.t * 5 + f.hx) * G.mix * 4, f.y); c.globalAlpha = 1; }
+    if (G.phase === 1) { c.fillStyle = 'rgba(255,253,247,.9)'; c.strokeStyle = '#3a2330'; c.lineWidth = 6; c.beginPath(); c.roundRect(80, 720, 940, 160, 40); c.fill(); c.stroke(); for (const f of G.foods) if (!f.in) { c.font = '96px serif'; c.textAlign = 'center'; c.fillText(f.f, f.x, f.y + 34); } }
+    if (G.phase === 2) { c.strokeStyle = '#ffe066'; c.lineWidth = 12; c.setLineDash([24, 14]); c.beginPath(); c.ellipse(S.x, S.y, S.r * 2 * G.ring, S.r * 1.56 * G.ring, 0, 0, 7); c.stroke(); c.setLineDash([]); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 6; c.beginPath(); c.ellipse(S.x, S.y, S.r, S.r * .78, 0, 0, 7); c.stroke(); }
+    sprite(c, 'colin', 220, 650, 300);
+    drawParticles(c, G.fx, 1 / 60); drawFloaters(c, G.fl, 1 / 60);
+  };
+  return G;
+};
+/* 4. INTESTINES: sort fiber foods for Bífido */
+MAKE.gut = () => {
+  const ITEMS = [['🥦', 'Broccoli', 1], ['🫘', 'Beans', 1], ['🍎', 'Apple', 1], ['🍬', 'Candy', 0], ['🥕', 'Carrot', 1], ['🥤', 'Soda', 0], ['🍐', 'Pear', 1], ['🧈', 'Butter', 0], ['🌽', 'Corn', 1], ['🍭', 'Lollipop', 0]].sort(() => Math.random() - .5);
+  const BIN_Y = { x: 1240, y: 640, w: 300, h: 210 }, BIN_N = { x: 70, y: 640, w: 300, h: 210 };
+  const G = { i: 0, cur: null, drag: false, score: 0, fx: [], fl: [], bubbles: [] };
+  const next = () => { if (G.i >= ITEMS.length) { G.cur = null; if (!G.end) { G.end = 1; SFX.fart(); floater(G.fl, 800, 300, 'Pffft! 💨', '#ffe066'); for (let k = 0; k < 18; k++) G.bubbles.push({ x: rnd(500, 1100), y: rnd(500, 800), r: rnd(14, 40), v: rnd(60, 160) }); setTimeout(afterGame, 1800); } return; } const [e, n, fib] = ITEMS[G.i++]; G.cur = { e, n, fib, x: 800, y: 300, hx: 800, hy: 300 }; };
+  next(); hud('🦠 Fiber for Bífido? Drag each food! <b>0</b> / 10');
+  const inBin = (o, b) => o.x > b.x && o.x < b.x + b.w && o.y > b.y - 60 && o.y < b.y + b.h;
+  G.down = p => { if (G.cur && Math.hypot(p.x - G.cur.x, p.y - G.cur.y) < 110) { G.drag = true; SFX.click(); } };
+  G.move = p => { if (G.drag && G.cur) { G.cur.x = p.x; G.cur.y = p.y; } };
+  G.up = () => { if (!G.drag || !G.cur) return; G.drag = false; const o = G.cur; const yes = inBin(o, BIN_Y), no = inBin(o, BIN_N);
+    if (!yes && !no) { o.x = o.hx; o.y = o.hy; return; }
+    if ((yes && o.fib) || (no && !o.fib)) { G.score++; SFX.good(); floater(G.fl, o.x, o.y - 60, o.fib ? 'Fiber! Yum!' : 'No fiber!', '#b6ff7a'); particles(G.fx, o.x, o.y, 12, o.fib ? '#7bd65a' : '#ffd166'); if (o.fib) for (let k = 0; k < 3; k++) G.bubbles.push({ x: o.x + rnd(-40, 40), y: o.y, r: rnd(10, 22), v: rnd(60, 120) }); hud('🦠 Fiber for Bífido? Drag each food! <b>' + G.score + '</b> / 10'); next(); }
+    else { SFX.bad(); floater(G.fl, o.x, o.y - 60, o.fib ? 'That one has fiber!' : 'Hmm, no fiber there!', '#ffd0d0'); o.x = o.hx; o.y = o.hy; }
+  };
+  G.update = dt => { for (let k = G.bubbles.length - 1; k >= 0; k--) { const b = G.bubbles[k]; b.y -= b.v * dt; b.x += Math.sin(G.t * 3 + k) * 20 * dt; if (b.y < -50) G.bubbles.splice(k, 1); } };
+  G.draw = c => {
+    drawBg(c, 'vf_intestine', .05);
+    const box = (b, title, sub, col) => { c.fillStyle = 'rgba(255,253,247,.93)'; c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 34); c.fill(); c.stroke(); c.fillStyle = '#3a2330'; c.textAlign = 'center'; c.font = '900 40px Trebuchet MS, system-ui'; c.fillText(title, b.x + b.w / 2, b.y + 80); c.font = '700 28px Trebuchet MS, system-ui'; c.fillText(sub, b.x + b.w / 2, b.y + 130); };
+    box(BIN_Y, '👨‍🍳 Bífido', 'FIBER foods', '#3fb35a'); box(BIN_N, '🚫 No fiber', 'not for bacteria', '#e0407a');
+    for (const b of G.bubbles) { c.strokeStyle = 'rgba(255,255,255,.85)'; c.fillStyle = 'rgba(200,240,255,.25)'; c.lineWidth = 3; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); c.stroke(); }
+    if (G.cur) { const o = G.cur; c.fillStyle = 'rgba(255,253,247,.95)'; c.strokeStyle = '#3a2330'; c.lineWidth = 6; c.beginPath(); c.arc(o.x, o.y, 96, 0, 7); c.fill(); c.stroke(); c.font = '110px serif'; c.textAlign = 'center'; c.fillText(o.e, o.x, o.y + 38); c.font = '900 34px Trebuchet MS, system-ui'; c.lineWidth = 6; c.strokeText(o.n, o.x, o.y + 140); c.fillStyle = '#fff'; c.fillText(o.n, o.x, o.y + 140); }
+    drawParticles(c, G.fx, 1 / 60); drawFloaters(c, G.fl, 1 / 60);
+  };
+  return G;
+};
+/* 5. KIDNEYS: tap the yellow waste, not the red blood cells */
+MAKE.kidneys = () => {
+  const G = { items: [], got: 0, goal: 14, spawn: 0, fx: [], fl: [], pee: 0 };
+  hud('💧 Tap the yellow waste! <b>0</b> / ' + G.goal);
+  G.update = dt => {
+    G.spawn -= dt; if (G.spawn < 0) { G.spawn = rnd(.45, .8); const waste = Math.random() < .55; G.items.push({ x: -60, y: rnd(560, 720), vx: rnd(170, 240), r: waste ? 30 : 42, waste, t: rnd(0, 5) }); }
+    for (let i = G.items.length - 1; i >= 0; i--) { const o = G.items[i]; o.t += dt; o.x += o.vx * dt; o.y += Math.sin(o.t * 4) * 20 * dt; if (o.x > 1680) G.items.splice(i, 1); }
+  };
+  G.down = p => {
+    for (let i = G.items.length - 1; i >= 0; i--) { const o = G.items[i]; if (Math.hypot(p.x - o.x, p.y - o.y) < o.r + 34) {
+      if (o.waste) { G.items.splice(i, 1); G.got++; G.pee = G.got / G.goal; SFX.pop(); particles(G.fx, o.x, o.y, 10, '#ffe14d'); floater(G.fl, o.x, o.y - 50, 'Washed out!', '#ffe14d'); hud('💧 Tap the yellow waste! <b>' + G.got + '</b> / ' + G.goal); if (G.got >= G.goal && !G.end) { G.end = 1; floater(G.fl, 1400, 300, 'Bladder full!', '#ffe14d'); setTimeout(afterGame, 1200); } }
+      else { SFX.bad(); floater(G.fl, o.x, o.y - 60, "Hey! I'm a good cell!", '#ffd0d0'); }
+      return; } }
+  };
+  G.draw = c => {
+    drawBg(c, 'vf_kidneys', .1);
+    for (const o of G.items) { if (o.waste) { c.fillStyle = '#ffd93b'; c.strokeStyle = '#8a6a00'; c.lineWidth = 4; c.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * 7, rr = o.r * (k % 2 ? .85 : 1.1); c.lineTo(o.x + Math.cos(a) * rr, o.y + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); face(c, o.x, o.y, o.r * .9, -1); } else { c.fillStyle = '#d6283b'; c.strokeStyle = '#6e0f1a'; c.lineWidth = 5; c.beginPath(); c.ellipse(o.x, o.y, o.r, o.r * .82, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#b81f30'; c.beginPath(); c.ellipse(o.x, o.y + 6, o.r * .45, o.r * .3, 0, 0, 7); c.fill(); face(c, o.x, o.y - 6, o.r * .8, 1); } }
+    // bladder meter
+    c.save(); c.translate(1450, 210); c.fillStyle = 'rgba(255,253,247,.93)'; c.strokeStyle = '#3a2330'; c.lineWidth = 6; c.beginPath(); c.roundRect(-110, -70, 220, 290, 40); c.fill(); c.stroke();
+    c.fillStyle = '#3a2330'; c.font = '900 30px Trebuchet MS, system-ui'; c.textAlign = 'center'; c.fillText('Bladder', 0, -28);
+    c.beginPath(); c.ellipse(0, 100, 80, 100, 0, 0, 7); c.save(); c.clip(); c.fillStyle = '#ffe14d'; c.fillRect(-90, 200 - 200 * G.pee, 180, 200 * G.pee); c.restore(); c.strokeStyle = '#a0305a'; c.lineWidth = 7; c.stroke(); c.restore();
+    drawParticles(c, G.fx, 1 / 60); drawFloaters(c, G.fl, 1 / 60);
+  };
+  return G;
+};
+/* 6. SKIN: wash, plug with platelets, catch germs */
+MAKE.skin = () => {
+  const CUT = { x: 708, y: 360 };
+  const G = { phase: 1, wash: 0, plates: [], placed: 0, germs: [], caught: 0, spawn: 0, fx: [], fl: [], drag: null, heal: 0 };
+  for (let i = 0; i < 6; i++) G.plates.push({ x: 1000 + (i % 3) * 140, y: 720 + Math.floor(i / 3) * 110, hx: 1000 + (i % 3) * 140, hy: 720 + Math.floor(i / 3) * 110, on: false });
+  hud('🧽 Step 1: Rub the cut to wash it!');
+  G.down = p => {
+    if (G.phase === 2) { for (const pl of G.plates) if (!pl.on && Math.hypot(p.x - pl.x, p.y - pl.y) < 60) { G.drag = pl; SFX.click(); return; } }
+    if (G.phase === 3) { for (let i = G.germs.length - 1; i >= 0; i--) { const g = G.germs[i]; if (Math.hypot(p.x - g.x, p.y - g.y) < 70) { G.germs.splice(i, 1); G.caught++; SFX.splat(); particles(G.fx, g.x, g.y, 12, '#ffffff'); floater(G.fl, g.x, g.y - 50, 'Caught!', '#ffffff'); hud('👮 Step 3: Tap the germs! <b>' + G.caught + '</b> / 8'); if (G.caught >= 8) { G.phase = 4; hud('✨ The scab protects the cut while new skin grows...'); SFX.bell(); } return; } } }
+  };
+  G.move = p => { if (G.drag) { G.drag.x = p.x; G.drag.y = p.y; } };
+  G.up = () => { const pl = G.drag; if (!pl) return; G.drag = null; if (Math.hypot(pl.x - CUT.x, pl.y - CUT.y) < 140) { pl.on = true; pl.x = CUT.x + rnd(-60, 60); pl.y = CUT.y + rnd(-60, 60); G.placed++; SFX.good(); floater(G.fl, CUT.x, CUT.y - 120, 'Plugged!', '#ffe066'); hud('🟡 Step 2: Drag platelets onto the cut! <b>' + G.placed + '</b> / 6'); if (G.placed >= 6) { G.phase = 3; hud('👮 Step 3: Tap the germs! <b>0</b> / 8'); say('Now tap the germs! My team will catch them.', 'neutro'); } } else { pl.x = pl.hx; pl.y = pl.hy; } };
+  G.update = dt => {
+    if (G.phase === 1 && PTR.down && Math.hypot(PTR.x - CUT.x, PTR.y - CUT.y) < 170) { G.wash += dt * .45; if (Math.random() < .5) particles(G.fx, PTR.x, PTR.y, 2, '#9fd8ff', 160, 12); if (Math.random() < .2) SFX.brush(); if (G.wash >= 1) { G.phase = 2; SFX.good(); hud('🟡 Step 2: Drag platelets onto the cut! <b>0</b> / 6'); say('Clean! Now drag the platelets onto the cut.', 'neutro'); } }
+    if (G.phase === 3) { G.spawn -= dt; if (G.spawn < 0 && G.germs.length < 4 && G.caught + G.germs.length < 8) { G.spawn = .9; const left = Math.random() < .5; G.germs.push({ x: left ? -40 : 1640, y: rnd(150, 600), t: 0 }); } for (const g of G.germs) { g.t += dt; const a = Math.atan2(CUT.y - g.y, CUT.x - g.x); g.x += Math.cos(a) * 90 * dt; g.y += Math.sin(a) * 90 * dt; if (Math.hypot(g.x - CUT.x, g.y - CUT.y) < 120) { g.x -= Math.cos(a) * 200; g.y -= Math.sin(a) * 200; floater(G.fl, CUT.x, CUT.y + 160, 'The scab blocks it!', '#fff'); } } }
+    if (G.phase === 4) { G.heal += dt * .5; if (G.heal >= 1 && !G.end) { G.end = 1; SFX.win(); setTimeout(afterGame, 700); } }
+  };
+  G.draw = c => {
+    drawBg(c, 'vf_skin', .05);
+    if (G.phase === 1) { c.globalAlpha = 1 - G.wash; for (let i = 0; i < 9; i++) { c.fillStyle = '#7a5a3a'; c.beginPath(); c.arc(CUT.x + Math.cos(i * 2.1) * 90, CUT.y + Math.sin(i * 1.7) * 70, 16, 0, 7); c.fill(); } c.globalAlpha = 1; bar(c, 580, 640, 300, G.wash, '#58b8ff', 'Clean'); c.save(); c.translate(PTR.x, PTR.y); c.fillStyle = '#ffd34d'; c.strokeStyle = '#8a6a00'; c.lineWidth = 5; c.beginPath(); c.roundRect(-50, -32, 100, 64, 18); c.fill(); c.stroke(); c.restore(); }
+    if (G.phase >= 2) { for (const pl of G.plates) { c.fillStyle = '#ffd34d'; c.strokeStyle = '#8a6a00'; c.lineWidth = 4; c.beginPath(); c.ellipse(pl.x, pl.y, 46, 36, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ff8a1f'; c.beginPath(); c.arc(pl.x, pl.y - 26, 24, Math.PI, 0); c.fill(); face(c, pl.x, pl.y + 4, 30, 1); }
+      if (G.phase === 2) { c.fillStyle = 'rgba(255,253,247,.9)'; c.strokeStyle = '#3a2330'; c.lineWidth = 5; c.beginPath(); c.roundRect(950, 650, 420, 50, 20); c.fill(); c.stroke(); c.fillStyle = '#3a2330'; c.font = '900 28px Trebuchet MS, system-ui'; c.textAlign = 'center'; c.fillText('Platelets: the plug team!', 1160, 685); } }
+    if (G.phase >= 3) { c.fillStyle = `rgba(120,60,30,${.5 + G.heal * .2})`; c.beginPath(); c.ellipse(CUT.x, CUT.y, 130, 110, 0, 0, 7); c.fill(); for (const g of G.germs) germ(c, g.x, g.y, 34, g.t, '#e8c13a'); sprite(c, 'neutro', 1350, 620, 300, true); }
+    if (G.phase === 4) { c.globalAlpha = G.heal; c.fillStyle = '#f4a9a8'; c.beginPath(); c.ellipse(CUT.x, CUT.y, 135, 115, 0, 0, 7); c.fill(); c.globalAlpha = 1; bar(c, 580, 640, 300, G.heal, '#f47a9a', 'New skin'); }
+    drawParticles(c, G.fx, 1 / 60); drawFloaters(c, G.fl, 1 / 60);
+  };
+  return G;
+};
+
+/* ---------- final mission: label the body + certificate ---------- */
+function startFinal() {
+  stopGame(); show('level'); panel(null); $('lvBg').style.backgroundImage = 'url(art/vf_map.jpg)';
+  ['lvChar', 'lvBubble', 'lvGo'].forEach(id => $(id).style.display = 'none');
+  const SPOTS = [['Nose', 796, 224], ['Mouth', 801, 266], ['Lungs', 742, 400], ['Heart', 810, 395], ['Stomach', 836, 470], ['Intestines', 800, 580], ['Bladder', 797, 680]];
+  const G = { labels: SPOTS.map((s, i) => ({ n: s[0], tx: s[1], ty: s[2], x: i < 4 ? 230 : 1370, y: 190 + (i % 4) * 150, hx: 0, hy: 0, ok: false })), drag: null, done: 0, fl: [], fx: [] };
+  G.labels.forEach(l => { l.hx = l.x; l.hy = l.y; });
+  hud('🏆 Final mission: drag each name to the right body part! <b>0</b> / 7');
+  say('Final mission! Drag each name to the right body part.');
+  G.down = p => { for (const l of G.labels) if (!l.ok && Math.abs(p.x - l.x) < 120 && Math.abs(p.y - l.y) < 40) { G.drag = l; SFX.click(); return; } };
+  G.move = p => { if (G.drag) { G.drag.x = p.x; G.drag.y = p.y; } };
+  G.up = () => { const l = G.drag; if (!l) return; G.drag = null; let best = null, bd = 1e9; for (const s of G.labels) { const d = Math.hypot(l.x - s.tx, l.y - s.ty); if (d < bd) { bd = d; best = s; } }
+    if (best === l && bd < 75) { l.ok = true; l.x = l.tx; l.y = l.ty; G.done++; SFX.good(); particles(G.fx, l.tx, l.ty, 12, '#ffe066'); hud('🏆 Final mission: drag each name to the right body part! <b>' + G.done + '</b> / 7'); if (G.done >= 7) { setTimeout(certificate, 900); } }
+    else { SFX.bad(); if (bd < 75) floater(G.fl, l.x, l.y - 50, 'Not there!', '#ffd0d0'); l.x = l.hx; l.y = l.hy; } };
+  G.update = () => {};
+  G.draw = c => {
+    for (const l of G.labels) { if (l.ok) { c.fillStyle = '#3fb35a'; c.beginPath(); c.arc(l.tx, l.ty, 12, 0, 7); c.fill(); } else { c.strokeStyle = 'rgba(224,64,122,.8)'; c.lineWidth = 5; c.beginPath(); c.arc(l.tx, l.ty, 16 + Math.sin(G.t * 4) * 3, 0, 7); c.stroke(); } }
+    for (const l of G.labels) { c.font = '900 30px Trebuchet MS, system-ui'; const w = c.measureText(l.n).width + 40; const x = l.ok ? (l.tx < 806 ? l.tx - w - 20 : l.tx + 20) : l.x - w / 2, y = l.ok ? l.ty - 24 : l.y - 26; c.fillStyle = l.ok ? '#d8f7de' : '#fffdf7'; c.strokeStyle = l.ok ? '#22743a' : '#3a2330'; c.lineWidth = 5; c.beginPath(); c.roundRect(x, y, w, 50, 22); c.fill(); c.stroke(); c.fillStyle = '#3a2330'; c.textAlign = 'center'; c.fillText(l.n, x + w / 2, y + 36); }
+    drawParticles(c, G.fx, 1 / 60); drawFloaters(c, G.fl, 1 / 60);
+  };
+  GAME = G; cv.style.pointerEvents = 'auto'; let last = performance.now();
+  const loop = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (GAME !== G) return; G.t = (G.t || 0) + dt; ctx.clearRect(0, 0, W, H); G.draw(ctx); raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+}
+function certificate() {
+  stopGame(); hud(null); SFX.win(); $('lvBg').style.backgroundImage = 'url(art/vf_end.jpg)';
+  const p = panel(`<h3>🏆 You did it, Body Explorer!</h3><p>Type your name for your certificate:</p><input id="certName" maxlength="24" placeholder="Your name"><div class="row"><div class="btn green" id="pCert">🖨️ Print certificate</div><div class="btn blue" id="pMap">🗺️ Map</div></div>`);
+  say('You did it! You explored the whole body. Type your name for your certificate.');
+  $('certName').value = store.get('name', '');
+  $('pMap').onclick = () => { SFX.click(); toMap(); };
+  $('pCert').onclick = () => { const n = ($('certName').value || 'Body Explorer').trim(); store.set('name', n); printCert(n); };
+}
+function printCert(name) {
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 1130; const x = c.getContext('2d');
+  x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 1600, 1130); x.strokeStyle = '#e0407a'; x.lineWidth = 26; x.strokeRect(30, 30, 1540, 1070); x.strokeStyle = '#3fb35a'; x.lineWidth = 8; x.strokeRect(66, 66, 1468, 998);
+  x.textAlign = 'center'; x.fillStyle = '#d12f6e'; x.font = '900 96px Trebuchet MS, sans-serif'; x.fillText('Certificate', 800, 220);
+  x.fillStyle = '#3a2330'; x.font = '700 46px Trebuchet MS, sans-serif'; x.fillText('This certifies that', 800, 330);
+  x.font = '900 100px Trebuchet MS, sans-serif'; x.fillStyle = '#3b7fe0'; x.fillText(name, 800, 470);
+  x.fillStyle = '#3a2330'; x.font = '700 46px Trebuchet MS, sans-serif'; x.fillText('explored the mouth, nose, stomach, intestines,', 800, 580); x.fillText('kidneys and skin, and is now a', 800, 645);
+  x.font = '900 78px Trebuchet MS, sans-serif'; x.fillStyle = '#d12f6e'; x.fillText('Junior Body Explorer!', 800, 760);
+  const ci = IMG.colin, ni = IMG.neutro; if (ci.naturalWidth) x.drawImage(ci, 120, 760, 200, 200 * ci.naturalHeight / ci.naturalWidth); if (ni.naturalWidth) x.drawImage(ni, 1270, 790, 220, 220 * ni.naturalHeight / ni.naturalWidth);
+  x.font = '700 36px Trebuchet MS, sans-serif'; x.fillStyle = '#3a2330'; x.fillText('Villa Flora · ' + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), 800, 960);
+  const box = $('certPrint'); box.innerHTML = '<img style="width:100%" src="' + c.toDataURL('image/png') + '">'; box.style.display = 'block';
+  setTimeout(() => { window.print(); box.style.display = 'none'; }, 300);
+}
+window.__vf = { get GAME() { return GAME; }, startLevel, toMap, startFinal, afterGame, LEVELS, get STARS() { return STARS; } };
+</script>
+</body>
+</html>
