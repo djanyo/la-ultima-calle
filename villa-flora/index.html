@@ -182,7 +182,7 @@ function ac() {
     const master = AC.createGain(); master.gain.value = SOUND ? 1 : 0; master.connect(comp);
     const mk = v => { const g = AC.createGain(); g.gain.value = v; g.connect(master); return g; };
     BUS = { master, sfx: mk(.9), mus: mk(.16), amb: mk(.12) }; } catch (e) {} }
-  if (AC && AC.state === 'suspended') AC.resume(); return AC;
+  if (AC && AC.state === 'suspended') AC.resume(); if (AC && !ac.loading) { ac.loading = 1; setTimeout(loadSamples, 0); } return AC;
 }
 function tone(f, d, type = 'sine', v = .2, slide = 0, at = 0, bus = 'sfx') { const a = ac(); if (!a) return; const t0 = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t0 + d); g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g); g.connect(BUS[bus]); o.start(t0); o.stop(t0 + d + .03); }
 let NOISEBUF = null;
@@ -209,6 +209,29 @@ const SFX = {
   rumble() { tone(70, .9, 'sawtooth', .12, -20); noise(.8, .08, 200, 'lowpass'); },
   bell() { tone(1320, .5, 'sine', .15); },
 };
+// real recorded sound effects (Flow); the synth versions above stay as fallback
+const SMP = {}, SMP_LAST = {};
+function loadSamples() { const a = ac(); if (!a || loadSamples.done) return; loadSamples.done = 1;
+  for (const n of ['sneeze', 'burp', 'rumble', 'fart', 'brush', 'slime', 'carwash', 'cheer', 'fanfare', 'achieve', 'bubbles', 'whoosh'])
+    fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => SMP[n] = buf).catch(() => {}); }
+function playS(n, v = 1, dur = 0, gap = 0) {
+  const a = AC, b = SMP[n]; if (!a || !b || !BUS) return false; const now = performance.now(); if (gap && now - (SMP_LAST[n] || 0) < gap) return true; SMP_LAST[n] = now;
+  const src = a.createBufferSource(), g = a.createGain(); src.buffer = b; g.gain.value = v; src.connect(g); g.connect(BUS.sfx);
+  const t = a.currentTime, d = dur || b.duration; if (dur) { g.gain.setValueAtTime(v, t + Math.max(0, d - .12)); g.gain.linearRampToValueAtTime(0, t + d); }
+  src.start(t, 0, d); return true; }
+{ const syn = Object.assign({}, SFX);
+  SFX.fart = () => playS('fart', 1) || syn.fart();
+  SFX.rumble = () => playS('rumble', .9, 1.1) || syn.rumble();
+  SFX.splat = () => { if (!playS('slime', .8, .7, 120)) syn.splat(); else SFX.thump(.2); };
+  SFX.brush = () => playS('brush', .7, .7, 650) || syn.brush();
+  SFX.whoosh = () => playS('whoosh', .6, 1.1) || syn.whoosh();
+  SFX.levelUp = () => { syn.levelUp(); playS('fanfare', .75); };
+  SFX.achievement = () => { syn.achievement(); playS('cheer', .8); playS('achieve', .7); };
+  SFX.sneeze = () => playS('sneeze', 1);
+  SFX.burp = () => playS('burp', 1);
+  SFX.carwash = () => playS('carwash', .6);
+  SFX.bubbles = () => playS('bubbles', .7, 1.4, 900);
+}
 // rachas: cada acierto seguido sube de tono; un fallo o una pausa larga la reinicia
 function hit(x, y, fl) { const n = performance.now(); if (n - STREAK_T > 2500) STREAK = 0; STREAK_T = n; SFX.collect(STREAK); STREAK++; if (STREAK >= 3 && fl && STREAK % 1 === 0) floater(fl, x, y - 90, 'x' + STREAK + ' combo!', '#ffd84d'); return STREAK; }
 function miss() { STREAK = 0; SFX.bad(); }
@@ -233,7 +256,7 @@ const AMB = { src: null, f: null, g: null, timer: 0, kind: null,
     const blip = { bubbles: () => tone(rnd(300, 600), .12, 'sine', .3, rnd(300, 600), 0, 'amb'), water: () => tone(rnd(1200, 2000), .08, 'sine', .25, -800, 0, 'amb'), gurgle: () => tone(rnd(60, 110), .5, 'sawtooth', .25, rnd(-30, 40), 0, 'amb'), sparkle: () => tone(rnd(2000, 3200), .2, 'sine', .15, 0, 0, 'amb'), wind: null }[kind];
     if (blip) this.timer = setInterval(() => { if (Math.random() < .5) blip(); }, kind === 'gurgle' ? 1400 : 600); },
 };
-function setSound(on) { SOUND = on; store.set('sound', SOUND); $('bSound').textContent = SOUND ? '🔊' : '🔇'; if (AC) BUS.master.gain.setTargetAtTime(SOUND ? 1 : 0, AC.currentTime, .05); if (!SOUND && window.speechSynthesis) speechSynthesis.cancel(); }
+function setSound(on) { SOUND = on; store.set('sound', SOUND); $('bSound').textContent = SOUND ? '🔊' : '🔇'; if (AC) BUS.master.gain.setTargetAtTime(SOUND ? 1 : 0, AC.currentTime, .05); if (!SOUND) stopVoice(); }
 $('bSound').onclick = () => setSound(!SOUND);
 $('bSound').textContent = SOUND ? '🔊' : '🔇';
 document.addEventListener('pointerdown', e => { if (e.target.closest('.btn, .tag, .opt, .round, .spot')) SFX.click(); }, true);
@@ -244,37 +267,60 @@ function pickVoice() { const vs = (window.speechSynthesis && speechSynthesis.get
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 let TALK_T = 0;
 function talking(on) { for (const id of ['mapChar', 'lvChar']) { const e = $(id); if (e) e.classList.toggle('talk', on); } }
+// recorded voices (Flow) with speech-synthesis fallback
+const vnorm = t => t.replace(/<[^>]+>/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+let VOXN = null, VOXK = [], VOXA = null, VOXQ = 0;
+fetch('vox/manifest.json').then(r => r.json()).then(m => { VOXN = {}; for (const k in m) VOXN[vnorm(k)] = 'vox/' + m[k]; VOXK = Object.keys(VOXN).sort((a, b) => b.length - a.length); }).catch(() => {});
+function voxSeq(text) {
+  if (!VOXN) return null; let n = vnorm(text); const seq = [];
+  while (n) { const k = VOXK.find(k => n.startsWith(k)); if (!k) return null; seq.push(VOXN[k]); n = n.slice(k.length); }
+  return seq.length ? seq : null;
+}
+function stopVoice() { VOXQ++; if (VOXA) { try { VOXA.pause(); } catch (e) {} VOXA = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
 function say(text, who = 'colin') {
-  clearTimeout(TALK_T); talking(true); TALK_T = setTimeout(() => talking(false), Math.min(9000, 600 + text.replace(/<[^>]+>/g, '').length * 55));
+  stopVoice(); clearTimeout(TALK_T);
+  const plain = text.replace(/<[^>]+>/g, '');
+  let seq = voxSeq(plain);
+  if (!seq) { const rest = plain.replace(/^[^.!?]*[.!?]\s*/, ''); if (rest !== plain) seq = voxSeq(rest); }
+  if (seq) {
+    if (!SOUND) { talking(true); TALK_T = setTimeout(() => talking(false), Math.min(9000, 600 + plain.length * 55)); return; }
+    const q = ++VOXQ; let i = 0;
+    const next = () => { if (q !== VOXQ) return; if (i >= seq.length) { talking(false); VOXA = null; return; }
+      const a = new Audio(seq[i++]); VOXA = a; a.volume = 1; talking(true);
+      a.onended = () => { talking(false); setTimeout(next, 220); }; a.onerror = () => setTimeout(next, 50);
+      a.play().catch(() => { talking(false); }); };
+    next(); return;
+  }
+  talking(true); TALK_T = setTimeout(() => talking(false), Math.min(9000, 600 + plain.length * 55));
   if (!SOUND || !window.speechSynthesis) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, '').replace(/[🦠🪥🦷👃🤧🍎💨💧🩹⭐🏆🎉✨🧽]/gu, '')); u.lang = 'en-US'; if (VOICE) u.voice = VOICE; u.rate = .95; u.pitch = who === 'colin' ? 1.25 : who === 'neutro' ? .8 : 1.05; u.onstart = () => talking(true); u.onend = () => { clearTimeout(TALK_T); talking(false); }; speechSynthesis.speak(u); } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance(plain.replace(/[🦠🪥🦷👃🤧🍎💨💧🩹⭐🏆🎉✨🧽]/gu, '')); u.lang = 'en-US'; if (VOICE) u.voice = VOICE; u.rate = .95; u.pitch = who === 'colin' ? 1.25 : who === 'neutro' ? .8 : 1.05; u.onstart = () => talking(true); u.onend = () => { clearTimeout(TALK_T); talking(false); }; speechSynthesis.speak(u); } catch (e) {}
 }
 
 /* ---------- content ---------- */
 const LEVELS = {
   mouth: { name: 'Mouth & Teeth', icon: '🦷', x: 801, y: 266, tag: [1010, 220], bg: 'vf_mutans', who: 'colin',
     intro: ['Welcome to the <b>mouth</b>! Teeth chop and crunch your food.', 'Uh-oh! <b>Sugar bugs</b> are having a party on the teeth. They love sugar!', 'Grab the toothbrush and <b>scrub them away!</b>'],
-    fact: ['Brush twice a day!', 'Sugar bugs are bacteria. They eat sugar and make <b>acid</b> that can make little holes in teeth, called <b>cavities</b>. Brush for <b>two minutes</b>, morning and night!'],
+    fact: ['Brush twice a day!', 'Sugar bugs are bacteria. They eat sugar and make <b>acid</b>. Acid can make little holes in teeth, called <b>cavities</b>. Brush for <b>two minutes</b>, morning and night!'],
     quiz: [['How long should you brush your teeth?', ['Two minutes', 'Ten seconds', 'One hour']], ['What do sugar bugs make that can hurt teeth?', ['Acid', 'Bubbles', 'Music']], ['How many times a day should you brush?', ['Twice', 'Once a week', 'Never']]] },
   nose: { name: 'Nose', icon: '👃', x: 796, y: 224, tag: [520, 160], bg: 'vf_nose', who: 'colin',
     intro: ['This is the <b>nose</b>! You breathe air in through here.', 'Dust and germs are flying in! The nose has a secret weapon: sticky <b>snot</b>!', 'Tap the germs and dust to <b>trap them in slime!</b>'],
-    fact: ['Snot is a superhero!', 'Your nose makes <b>mucus</b> (snot) every day. It is sticky, so it traps dust and germs. Tiny <b>nose hairs</b> help too. Blow your nose and sneeze into your <b>elbow</b>!'],
+    fact: ['Snot is a superhero!', 'Your nose makes sticky <b>snot</b> that traps dust and germs. Tiny <b>nose hairs</b> help too. Blow your nose, and sneeze into your <b>elbow</b>!'],
     quiz: [['What does snot do?', ['Traps dust and germs', 'Makes you taller', 'Colors your hair']], ['Where should you sneeze?', ['Into your elbow', 'Into your hands', 'On a friend']], ['What else helps clean the air in your nose?', ['Tiny nose hairs', 'Your teeth', 'Your toenails']]] },
   stomach: { name: 'Stomach', icon: '🍎', x: 835, y: 470, tag: [1010, 410], bg: 'vf_stomach', who: 'colin',
     intro: ['We are in the <b>stomach</b>, a stretchy bag made of muscle.', 'It is empty, so it <b>rumbles</b>! The hunger messenger tells your <b>brain</b>: time to eat!', 'Drag food into the stomach. Then <b>squeeze</b> to mix it!'],
-    fact: ['Why does your tummy rumble?', 'Your stomach <b>muscles squeeze</b> to mix food with strong <b>stomach juices</b>. When it is empty, the squeezing moves air and juice around: grrrrumble! The juices turn food into a soft mush.'],
+    fact: ['Why does your tummy rumble?', 'Your stomach <b>muscles squeeze</b> to mix food with strong <b>stomach juices</b>. When it is empty, they squeeze air around. Grrrrumble! The juices turn food into soft mush.'],
     quiz: [['Why does your tummy rumble?', ['Muscles squeeze air and juices', 'A lion lives there', 'You swallowed a drum']], ['What do stomach juices do to food?', ['Turn it into mush', 'Make it blue', 'Make it freeze']], ['When your stomach is empty, who gets the message that you are hungry?', ['Your brain', 'Your elbow', 'Your shoes']]] },
   gut: { name: 'Intestines', icon: '🦠', x: 800, y: 580, tag: [520, 540], bg: 'vf_intestine', who: 'colin',
     intro: ['Welcome home! <b>Villa Flora</b> is in the <b>intestines</b>.', 'Trillions of good bacteria live here, like my friend <b>Bífido</b> the chef.', 'Good bacteria love <b>fiber</b>! Send fiber foods to Bífido!'],
-    fact: ['Why do we fart?', 'Good gut bacteria eat <b>fiber</b> from fruit, vegetables, beans and oats. While they eat, they make <b>gas</b>. The gas has to come out... and that is a <b>fart</b>! Pffft!'],
+    fact: ['Why do we fart?', 'Good gut bacteria eat <b>fiber</b> from fruit, vegetables, beans and oats. While they eat, they make <b>gas</b>. The gas has to come out, and that\'s a <b>fart</b>! Pffft!'],
     quiz: [['What do good gut bacteria love to eat?', ['Fiber', 'Candy', 'Plastic']], ['Which food has lots of fiber?', ['Beans', 'Soda', 'Butter']], ['Why do we fart?', ['Gut bacteria make gas', 'Ghosts', 'Too much talking']]] },
   kidneys: { name: 'Kidneys & Bladder', icon: '💧', x: 797, y: 680, tag: [1010, 620], bg: 'vf_kidneys', who: 'colin',
     intro: ['This is the <b>kidney car wash</b>! Your two kidneys clean your <b>blood</b>.', 'Yellow <b>waste</b> is riding on the blood cells. The kidneys wash it out.', 'Tap the waste to send it to the <b>bladder</b>. Do not tap the red blood cells!'],
-    fact: ['Where does the water go?', 'You have <b>two kidneys</b>, each about as big as your fist. They clean your blood and turn waste and extra water into <b>pee</b>. Pee waits in the <b>bladder</b> until you go to the bathroom. Drink water!'],
+    fact: ['Where does the water go?', 'You have <b>two kidneys</b>, each about as big as your fist. They clean your blood and make <b>pee</b>. Pee waits in the <b>bladder</b> until you go to the bathroom. So drink your water!'],
     quiz: [['How many kidneys do most people have?', ['Two', 'Ten', 'None']], ['What do your kidneys make?', ['Pee', 'Tears', 'Hair']], ['Where does pee wait until you go to the bathroom?', ['In the bladder', 'In the stomach', 'In the nose']]] },
   skin: { name: 'Skin', icon: '🩹', x: 890, y: 840, tag: [1060, 790], bg: 'vf_skin', who: 'neutro',
     intro: ['Sergeant Neutro here! Your <b>skin</b> is a wall that protects your body.', 'Oh no, a <b>cut</b>! First we wash it, then <b>platelets</b> plug the hole.', 'Then my team, the <b>white blood cells</b>, catch the germs!'],
-    fact: ['A scab is a natural bandage!', '<b>Platelets</b> stick together to plug a cut. They make a <b>scab</b> that keeps germs out while new skin grows. <b>White blood cells</b> fight the germs. Wash the cut, put on a bandage, and do not pick the scab!'],
+    fact: ['A scab is a natural bandage!', '<b>Platelets</b> plug the cut, and the <b>scab</b> keeps germs out. <b>White blood cells</b> fight the germs. Wash the cut, use a bandage, and do not pick the scab!'],
     quiz: [['What plugs a cut first?', ['Platelets', 'Pizza', 'Raindrops']], ['What is a scab?', ['A natural bandage', 'A bug', 'A baby tooth']], ['What should you do with a scab?', ['Leave it alone to heal', 'Pick it off', 'Paint it green']]] },
 };
 const ORDER = ['mouth', 'nose', 'stomach', 'gut', 'kidneys', 'skin'];
@@ -313,7 +359,7 @@ function toMap() {
   }
   const all = ORDER.every(k => STARS[k]);
   $('bFinal').style.display = all ? 'block' : 'none';
-  const msg = all ? 'You explored the whole body! Ready for the <b>final mission</b>?' : done ? 'Great job, explorer! Pick another body part.' : 'Hi! I am <b>Colin</b>. Let\'s explore the body! Tap a body part.';
+  const msg = all ? 'You explored the whole body! Ready for the <b>final mission</b>?' : done ? 'Great job, explorer! Pick another body part.' : 'Hi! I\'m <b>Colin</b>! Let\'s explore the body! Tap a body part!';
   $('mapBubble').innerHTML = msg; say(msg);
 }
 $('bFinal').onclick = () => { SFX.click(); startFinal(); };
@@ -336,9 +382,9 @@ function startLevel(k) {
   $('lvGo').onclick = () => { SFX.click(); i++; if (i < lv.intro.length) step(); else { $('lvChar').style.display = 'none'; $('lvBubble').style.display = 'none'; $('lvGo').style.display = 'none'; runGame(k); } };
 }
 function afterGame() {
-  stopGame(); hud(null); const lv = LEVELS[CUR]; SFX.levelUp(); ['lvChar', 'lvBubble', 'lvGo'].forEach(id => $(id).style.display = 'none');
+  stopGame(); hud(null); const lv = LEVELS[CUR]; SFX.levelUp(); if (CUR === 'nose') setTimeout(SFX.sneeze, 250); if (CUR === 'stomach') setTimeout(SFX.burp, 250); ['lvChar', 'lvBubble', 'lvGo'].forEach(id => $(id).style.display = 'none');
   panel(`<h3>✨ ${lv.fact[0]}</h3><img class="pic" src="art/${lv.who}.png" alt=""><p style="text-align:left">${lv.fact[1]}</p><div style="clear:both"></div><div class="row"><div class="btn green" id="pNext">Quiz time! ▶</div></div>`);
-  say(lv.fact[0] + '. ' + lv.fact[1], lv.who);
+  say(lv.fact[0] + ' ' + lv.fact[1], lv.who);
   $('pNext').onclick = () => { SFX.click(); quiz(0, 0); };
 }
 function quiz(n, score) {
@@ -346,7 +392,7 @@ function quiz(n, score) {
   if (n >= lv.quiz.length) return finishLevel(score);
   const [q, opts] = lv.quiz[n]; const order = opts.map((o, i) => i).sort(() => Math.random() - .5);
   const p = panel(`<h3>Question ${n + 1} of 3</h3><p>${q}</p><div class="opts">${order.map(i => `<div class="opt" data-i="${i}">${opts[i]}</div>`).join('')}</div>`);
-  say(q + ' ' + order.map(i => opts[i]).join('? ') + '?', 'colin');
+  say(q, lv.who);
   let first = true;
   p.querySelectorAll('.opt').forEach(el => el.onclick = () => {
     const i = +el.dataset.i;
@@ -370,7 +416,7 @@ addEventListener('pointermove', e => { if (!GAME) return; const p = toStage(e); 
 addEventListener('pointerup', e => { PTR.down = false; if (GAME && GAME.up) GAME.up(toStage(e)); });
 function stopGame() { if (raf) cancelAnimationFrame(raf); raf = 0; GAME = null; AMB.set(null); if (MUSIC.mode === 'game') MUSIC.set('menu'); MUSIC.inten = 0; ctx.clearRect(0, 0, W, H); cv.style.pointerEvents = 'none'; }
 function runGame(k) {
-  GAME = MAKE[k](); GAME.key = k; cv.style.pointerEvents = 'auto'; let last = performance.now(); STREAK = 0; MUSIC.set('game'); AMB.set({ mouth: 'sparkle', nose: 'wind', stomach: 'gurgle', gut: 'bubbles', kidneys: 'water', skin: 'wind' }[k]);
+  GAME = MAKE[k](); GAME.key = k; if (k === 'kidneys') SFX.carwash(); cv.style.pointerEvents = 'auto'; let last = performance.now(); STREAK = 0; MUSIC.set('game'); AMB.set({ mouth: 'sparkle', nose: 'wind', stomach: 'gurgle', gut: 'bubbles', kidneys: 'water', skin: 'wind' }[k]);
   const loop = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (!GAME) return; GAME.t = (GAME.t || 0) + dt; GAME.update(dt); if (GAME && GAME.prog) MUSIC.inten += (clamp(GAME.prog(), 0, 1) - MUSIC.inten) * Math.min(1, dt * 2); ctx.clearRect(0, 0, W, H); GAME.draw(ctx); raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
 }
@@ -403,7 +449,7 @@ setInterval(() => {
   if ((HW.idle += .5) >= 7) { HW.idle = 0; showHint((HINTS[GAME.key] || {})[ph]); }
 }, 500);
 addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#bHelp, #help')) return; if ($('hand').style.display === 'block' && GAME) { clearTimeout(HINT_T); setTimeout(() => showHint(null), 250); } }, true);
-function openHelp(on) { $('help').style.display = on ? 'block' : 'none'; if (on) { showHint(null); say('Tap, drag, rub, and tap at the right time. Pick a body part on the map and have fun!'); } }
+function openHelp(on) { $('help').style.display = on ? 'block' : 'none'; if (on) { showHint(null); stopVoice(); } }
 $('bHelp').onclick = () => { SFX.click(); openHelp(true); };
 $('helpOk').onclick = () => { SFX.click(); openHelp(false); };
 function drawBg(c, name, dim = 0) { const i = IMG[name]; if (i.complete && i.naturalWidth) c.drawImage(i, 0, 0, W, H); if (dim) { c.fillStyle = `rgba(0,0,0,${dim})`; c.fillRect(0, 0, W, H); } }
@@ -524,7 +570,7 @@ MAKE.gut = () => {
   G.move = p => { if (G.drag && G.cur) { G.cur.x = p.x; G.cur.y = p.y; } };
   G.up = () => { if (!G.drag || !G.cur) return; G.drag = false; const o = G.cur; const yes = inBin(o, BIN_Y), no = inBin(o, BIN_N);
     if (!yes && !no) { o.x = o.hx; o.y = o.hy; return; }
-    if ((yes && o.fib) || (no && !o.fib)) { G.score++; hit(o.x, o.y, G.fl); floater(G.fl, o.x, o.y - 60, o.fib ? 'Fiber! Yum!' : 'No fiber!', '#b6ff7a'); particles(G.fx, o.x, o.y, 12, o.fib ? '#7bd65a' : '#ffd166'); if (o.fib) for (let k = 0; k < 3; k++) G.bubbles.push({ x: o.x + rnd(-40, 40), y: o.y, r: rnd(10, 22), v: rnd(60, 120) }); hud('🦠 Fiber for Bífido? Drag each food! <b>' + G.score + '</b> / 10'); next(); }
+    if ((yes && o.fib) || (no && !o.fib)) { G.score++; hit(o.x, o.y, G.fl); floater(G.fl, o.x, o.y - 60, o.fib ? 'Fiber! Yum!' : 'No fiber!', '#b6ff7a'); particles(G.fx, o.x, o.y, 12, o.fib ? '#7bd65a' : '#ffd166'); if (o.fib) SFX.bubbles(); if (o.fib) for (let k = 0; k < 3; k++) G.bubbles.push({ x: o.x + rnd(-40, 40), y: o.y, r: rnd(10, 22), v: rnd(60, 120) }); hud('🦠 Fiber for Bífido? Drag each food! <b>' + G.score + '</b> / 10'); next(); }
     else { miss(); floater(G.fl, o.x, o.y - 60, o.fib ? 'That one has fiber!' : 'Hmm, no fiber there!', '#ffd0d0'); o.x = o.hx; o.y = o.hy; }
   };
   G.update = dt => { for (let k = G.bubbles.length - 1; k >= 0; k--) { const b = G.bubbles[k]; b.y -= b.v * dt; b.x += Math.sin(G.t * 3 + k) * 20 * dt; if (b.y < -50) G.bubbles.splice(k, 1); } };
